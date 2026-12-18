@@ -5,11 +5,11 @@ Asistente que evalúa notas clínicas **ficticias** contra el estudio EST-01 y a
 ## Comandos
 
 - Instalar: `uv sync`
-- Tests: `uv run pytest` (los tests `live` se omiten sin `OPENAI_API_KEY`)
+- Tests: `uv run pytest` (las pruebas `live`, que llaman a la API, se omiten; se ejecutan con `uv run pytest -m live`)
 - Lint: `uv run ruff check . && uv run ruff format --check .`
-- Evaluar una nota (sin clave usa las respuestas grabadas): `uv run est01 assess NOTA-028`; en vivo: `uv run --env-file .env est01 assess NOTA-028 --source openai`
-- Evaluación completa: `uv run est01 evaluate` (grabadas) o `uv run --env-file .env est01 evaluate` (en vivo)
-- Volver a grabar las respuestas del modelo: `uv run --env-file .env est01 record`
+- Evaluar una nota: `uv run est01 assess NOTA-028` (modelo en vivo si hay `OPENAI_API_KEY` en `.env` o en el entorno; si no, respuestas grabadas). Forzar con `--openai` o `--recorded`
+- Evaluación completa: `uv run est01 evaluate`
+- Volver a grabar las respuestas del modelo: `uv run est01 record` (requiere clave)
 - Registrar respuesta del médico: `uv run est01 log NOTA-010 visto`
 
 ## Reglas del proyecto
