@@ -1,0 +1,20 @@
+# Decisiones del proyecto
+
+| # | Decisión | Motivo |
+|---|---|---|
+| D1 | El modelo extrae hechos (valor + número de oración); el código decide criterios y resultado | Reglas verificables con tests; fechas exactas; citas literales por construcción |
+| D2 | Interfaz de línea de comandos | El enunciado acepta notebook, CLI o API; la CLI es reproducible y encaja con el registro de respuestas |
+| D3 | Proveedor OpenAI, modelo `gpt-6-luna` (configurable con `EST01_MODEL`) | Modelo más económico de la lista de precios oficial al 17-12-2026; costo por nota informado según R8 |
+| D4 | Interfaz `Extractor` independiente del proveedor | Tests sin red ni costo; el resto del sistema no depende de OpenAI |
+| D5 | Si la extracción falla, la nota queda en «revisar» con el motivo | R5: ante la duda, revisar. Nunca se usa un respaldo silencioso |
+| D6 | Fecha de referencia fija 2026-12-16 | Indicada en el paquete; los resultados no cambian según el día de ejecución |
+| D7 | Fechas en meses; el mes exacto del límite queda «sin información» | Las notas solo traen mes y año; con eso no se puede decidir el borde (R5) |
+| D8 | Si solo se conoce el año, se evalúa el rango completo de meses posibles | Se decide solo cuando todos los meses posibles dan el mismo resultado |
+| D9 | El sexo se toma de la columna `sexo_biologico_codigo` | Dato estructurado según la Norma Técnica N°231 |
+| D10 | El aviso se arma con una plantilla | Garantiza ≤60 palabras y que solo aparezca el código PAC-### (CA6) |
+| D11 | Primero se elimina la frase «Datos de contacto»; luego se enmascaran correos, RUT y teléfonos | En el paquete los datos personales están en esa frase; la segunda capa cubre otros formatos |
+| D12 | Una oración con datos enmascarados nunca se cita; el criterio queda «sin información» | La privacidad (R6) prima; una cita alterada no sería literal (R3) |
+| D13 | Notas de prueba propias, separadas del dataset oficial y reportadas aparte | Cubren abreviaturas, negaciones y bordes que el dataset oficial no trae |
+| D14 | La regla simple busca palabras clave e ignora las que tienen «sin» o «no» antes, en la misma oración | Es la comparación que pide R8; sin esa negación mínima descartaría a todos los candidatos por frases como «Sin insulina» y la comparación no mostraría nada |
+| D15 | Métrica principal: candidatos perdidos (debe ser 0), luego recall, acierto por criterio y tasa de «revisar» | El peor error según R5 es descartar a un candidato; la tasa de «revisar» evita que derivar todo parezca perfecto |
+| D16 | Los datos oficiales en `data/` se conservan byte a byte (sin conversión de saltos de línea) | El paquete es la fuente de verdad y no se modifica |
