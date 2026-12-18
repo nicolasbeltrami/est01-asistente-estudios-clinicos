@@ -18,7 +18,7 @@ No necesitas cuenta ni clave. El repositorio incluye las **respuestas reales** q
 uv run est01 assess NOTA-028           # una nota, con su evidencia
 uv run est01 evaluate                  # evaluación completa → results/ (segundos)
 uv run est01 log NOTA-010 visto        # registra la respuesta del médico
-uv run pytest                          # pruebas (las «live» se omiten sin clave)
+uv run pytest                          # pruebas (las que usan la API real se omiten)
 ```
 
 Una nota que no esté entre las 85 grabadas no tiene respuesta de modelo, así que queda en «revisar» con el motivo. Para evaluar notas nuevas hace falta la clave.
@@ -27,18 +27,28 @@ Una nota que no esté entre las 85 grabadas no tiene respuesta de modelo, así q
 
 1. Crea una clave en [platform.openai.com](https://platform.openai.com/api-keys) (requiere saldo prepago; una evaluación completa cuesta unos US$ 0,02).
 2. Copia el archivo de ejemplo y completa la clave: `cp .env.example .env`.
-3. Ejecuta los mismos comandos agregando `--env-file .env` a `uv run`:
+3. Ejecuta los mismos comandos. El programa lee el `.env` solo, sin opciones extra:
 
 ```bash
-uv run --env-file .env est01 assess NOTA-028
-uv run --env-file .env est01 evaluate        # ~40 s: 85 llamadas, 8 a la vez
-uv run --env-file .env pytest -m live        # CA4 y CA5 contra la API real
+uv run est01 assess NOTA-028          # con clave en .env usa el modelo en vivo
+uv run est01 evaluate                 # ~40 s: 85 llamadas, 8 a la vez
+uv run pytest -m live                 # CA4 y CA5 contra la API real
 ```
 
-- Con clave, el modo por defecto (`--source auto`) usa el modelo en vivo. `--source recorded` fuerza las respuestas grabadas y `--source openai` fuerza el modelo en vivo.
-- Si ya tienes `OPENAI_API_KEY` exportada en tu terminal, esa variable tiene prioridad sobre el `.env`.
+Qué fuente se usa:
+
+| Comando | Fuente |
+|---|---|
+| `est01 assess NOTA-028` | Modelo en vivo si hay clave (en `.env` o en el entorno); si no, respuestas grabadas |
+| `est01 assess NOTA-028 --openai` | Fuerza el modelo en vivo (sin clave, la nota queda en «revisar» con el motivo) |
+| `est01 assess NOTA-028 --recorded` | Fuerza las respuestas grabadas, aunque haya clave |
+
+Las mismas opciones valen para `evaluate`. La salida siempre termina con la línea «Fuente de extracción».
+
+- `evaluate` escribe en `results/`. Con clave usa el modelo en vivo, por lo que los números pueden variar un poco respecto de los guardados; para regenerar exactamente los guardados usa `est01 evaluate --recorded`.
+- Si `OPENAI_API_KEY` ya está definida en tu terminal, esa variable tiene prioridad sobre el `.env`; si es distinta, el programa avisa.
 - Las notas de prueba propias se evalúan con `assess PRUEBA-01 --set prueba` y las difíciles con `--set dificil`.
-- `uv run --env-file .env est01 record` vuelve a grabar las respuestas del modelo (sobrescribe `recordings/`).
+- `uv run est01 record` vuelve a grabar las respuestas del modelo (sobrescribe `recordings/`).
 - Los resultados con el modelo en vivo pueden diferir un poco de los guardados: el modelo no es determinista (ver «Límites»).
 
 ## Cómo funciona

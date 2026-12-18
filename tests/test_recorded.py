@@ -120,7 +120,7 @@ def test_ca5_insulin_use_excludes_with_literal_quote_with_recorded_responses():
 
 
 def test_evaluation_reproduces_committed_results_from_recordings(tmp_path):
-    code = main(["evaluate", "--out", str(tmp_path), "--source", "recorded"])
+    code = main(["evaluate", "--out", str(tmp_path), "--recorded"])
     assert code == 0
     for name in ("metrics.md", "errors.md"):
         regenerated = (tmp_path / name).read_text(encoding="utf-8")

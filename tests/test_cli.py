@@ -1,3 +1,4 @@
+import pytest
 from factories import RecordingExtractor, make_facts
 
 from est01.cli import main
@@ -7,7 +8,7 @@ from est01.infra.response_log import read_responses
 
 def test_assess_without_key_sends_note_to_review(capsys, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert main(["assess", "NOTA-028", "--source", "openai"]) == 0
+    assert main(["assess", "NOTA-028", "--openai"]) == 0
     output = capsys.readouterr().out
     assert "NOTA-028 · PAC-328 · resultado: revisar" in output
     assert "OPENAI_API_KEY no configurada" in output
@@ -76,3 +77,16 @@ def test_assess_prints_the_icd10_code(capsys):
 def test_assess_prints_not_coded_when_there_is_no_type_2_diagnosis(capsys):
     assert main(["assess", "NOTA-003"], extractor=UnavailableExtractor("x")) == 0
     assert "Diagnóstico (CIE-10): no codificado" in capsys.readouterr().out
+
+
+def test_provider_flags_are_mutually_exclusive(capsys):
+    with pytest.raises(SystemExit) as error:
+        main(["assess", "NOTA-028", "--openai", "--recorded"])
+    assert error.value.code == 2
+    assert "not allowed with" in capsys.readouterr().err
+
+
+def test_recorded_flag_ignores_an_available_key(capsys, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    assert main(["assess", "NOTA-028", "--recorded"]) == 0
+    assert "respuestas grabadas" in capsys.readouterr().out

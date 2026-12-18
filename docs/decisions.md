@@ -26,3 +26,5 @@
 | D22 | El modo grabado siempre se anuncia («no es una llamada en vivo») y una nota sin grabación va a «revisar» | Coherente con D5: nunca un respaldo silencioso; ante la duda, revisar |
 | D23 | Las grabaciones se identifican por un hash del texto ya redactado y solo contienen hechos y conteo de tokens | No guardan texto de las notas ni datos personales |
 | D24 | Se codifica con CIE-10 solo la diabetes tipo 2 (E11); lo demás queda «no codificado» | E11 es el único código que define el paquete; no se agregan códigos fuera del material del desafío |
+| D25 | La CLI lee el `.env` sola, el proveedor se elige con `--openai` o `--recorded`, y avisa si el entorno tiene una clave distinta | Menos fricción de uso; evita que una variable antigua del entorno reemplace la clave sin que se note |
+| D26 | Las pruebas que llaman a la API real solo corren con `-m live` | Una ejecución normal de `pytest` no debe gastar llamadas ni depender de la red |

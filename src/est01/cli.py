@@ -18,7 +18,7 @@ from est01.evaluation.metrics import (
     run_checks,
 )
 from est01.extraction.base import Extractor
-from est01.extraction.factory import SOURCES, select_extractor
+from est01.extraction.factory import select_extractor
 from est01.extraction.openai_extractor import build_extractor
 from est01.extraction.recorded import CapturingExtractor
 from est01.infra.data import (
@@ -34,12 +34,35 @@ from est01.infra.data import (
     load_labels,
     load_notes,
 )
+from est01.infra.env import load_environment
 from est01.infra.response_log import ACTIONS, append_response
 
 SOURCE_HELP = (
-    "auto: modelo en vivo si hay OPENAI_API_KEY, si no las respuestas grabadas; "
-    "openai: solo en vivo; recorded: solo las respuestas grabadas."
+    "Sin indicar: modelo en vivo si hay OPENAI_API_KEY (en el entorno o en .env), "
+    "si no las respuestas grabadas."
 )
+
+
+def _add_provider_flags(command: argparse.ArgumentParser) -> None:
+    group = command.add_mutually_exclusive_group()
+    group.add_argument(
+        "--openai",
+        dest="source",
+        action="store_const",
+        const="openai",
+        help="Fuerza el modelo en vivo de OpenAI.",
+    )
+    group.add_argument(
+        "--recorded",
+        dest="source",
+        action="store_const",
+        const="recorded",
+        help="Fuerza las respuestas grabadas del modelo (sin clave).",
+    )
+    command.set_defaults(source="auto")
+    command.epilog = SOURCE_HELP
+
+
 NOTE_SETS = {"oficial": OFFICIAL_NOTES, "prueba": TEST_NOTES, "dificil": HARD_NOTES}
 
 
@@ -51,10 +74,10 @@ def _parser() -> argparse.ArgumentParser:
     assess_cmd = commands.add_parser("assess", help="Evalúa una nota y muestra la evidencia.")
     assess_cmd.add_argument("note_id")
     assess_cmd.add_argument("--set", choices=sorted(NOTE_SETS), default="oficial")
-    assess_cmd.add_argument("--source", choices=SOURCES, default="auto", help=SOURCE_HELP)
+    _add_provider_flags(assess_cmd)
     evaluate_cmd = commands.add_parser("evaluate", help="Evalúa todo y escribe los reportes.")
     evaluate_cmd.add_argument("--out", type=Path, default=RESULTS_DIR)
-    evaluate_cmd.add_argument("--source", choices=SOURCES, default="auto", help=SOURCE_HELP)
+    _add_provider_flags(evaluate_cmd)
     record_cmd = commands.add_parser(
         "record", help="Graba las respuestas reales del modelo para reproducirlas sin clave."
     )
@@ -176,3 +199,11 @@ def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> i
     if args.command == "assess":
         return _assess(args.note_id, args.set, extractor, source)
     return _evaluate(args.out, extractor, env.get("EST01_MODEL", DEFAULT_MODEL), source)
+
+
+def run() -> None:
+    """Console-script entry point: loads .env, then runs the command."""
+    warning = load_environment()
+    if warning:
+        print(warning, file=sys.stderr)
+    sys.exit(main())

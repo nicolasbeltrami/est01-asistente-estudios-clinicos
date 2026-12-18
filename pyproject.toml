@@ -7,10 +7,11 @@ requires-python = ">=3.12"
 dependencies = [
     "openai>=3.72.0",
     "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
-est01 = "est01.cli:main"
+est01 = "est01.cli:run"
 
 [build-system]
 requires = ["hatchling"]
@@ -23,6 +24,7 @@ packages = ["src/est01"]
 testpaths = ["tests"]
 pythonpath = ["tests"]
 markers = ["live: llama a la API de OpenAI (requiere OPENAI_API_KEY)"]
+addopts = "-m 'not live'"  # las pruebas con la API real solo corren con -m live
 
 [tool.ruff]
 line-length = 100
