@@ -47,32 +47,31 @@ Fuente de verdad: enunciado del Problema 3 (reglas R1–R8, criterios CA1–CA7)
 est01/
 ├─ pyproject.toml        uv · pytest · ruff
 ├─ AGENTS.md             instrucciones para agentes de código
-├─ README.md             cómo correr, resultados, límites, privacidad, costo
+├─ README.md             cómo correr, arquitectura, resultados, límites, privacidad, costo
 ├─ docs/decisions.md     registro de decisiones
 ├─ data/                 paquete oficial, sin cambios
 ├─ tests/fixtures/       notas de prueba y notas difíciles propias (con etiqueta)
 ├─ results/              métricas y errores generados por la evaluación
 └─ src/est01/
-   ├─ config.py          fecha de referencia, modelo por defecto, precios
-   ├─ domain.py          estados, resultados y criterios
-   ├─ data.py            carga CSV → modelos tipados
-   ├─ privacy.py         oculta datos personales
-   ├─ sentences.py       nota → oraciones numeradas
-   ├─ extraction/
+   ├─ cli.py             comandos
+   ├─ config.py          fecha de referencia, modelo por defecto, precios, paralelismo
+   ├─ core/              reglas puras (sin red ni archivos)
+   │   ├─ domain.py      estados, resultados, criterios, Note y Label
    │   ├─ facts.py       modelo de hechos
-   │   ├─ base.py        interfaz Extractor
+   │   ├─ criteria.py    hechos → estado por criterio + cita
+   │   ├─ decision.py    estados → resultado
+   │   ├─ notice.py      aviso al médico
+   │   ├─ privacy.py     oculta datos personales
+   │   └─ sentences.py   nota → oraciones numeradas
+   ├─ extraction/
+   │   ├─ base.py        contrato Extractor
    │   └─ openai_extractor.py  implementación OpenAI
-   ├─ criteria.py        hechos → estado por criterio + cita
-   ├─ decision.py        estados → resultado
-   ├─ pipeline.py        evaluación completa de una nota
-   ├─ notice.py          aviso al médico
-   ├─ response_log.py    registro de respuestas del médico (JSONL)
-   ├─ baseline.py        regla simple de palabras clave
-   ├─ evaluation.py      métricas contra etiquetas
-   └─ cli.py             comandos
+   ├─ app/pipeline.py    evaluación de una nota y de todas en paralelo
+   ├─ infra/             data.py (CSV) · response_log.py (JSONL)
+   └─ evaluation/        metrics.py · baseline.py (regla simple)
 ```
 
-Solo `extraction/openai.py` accede a la red. El resto es código puro.
+Solo `extraction/openai_extractor.py` accede a la red. El resto es código puro.
 
 ## 5. Flujo por nota
 

@@ -18,3 +18,7 @@
 | D14 | La regla simple busca palabras clave e ignora las que tienen «sin» o «no» antes, en la misma oración | Es la comparación que pide R8; sin esa negación mínima descartaría a todos los candidatos por frases como «Sin insulina» y la comparación no mostraría nada |
 | D15 | Métrica principal: candidatos perdidos (debe ser 0), luego recall, acierto por criterio y tasa de «revisar» | El peor error según R5 es descartar a un candidato; la tasa de «revisar» evita que derivar todo parezca perfecto |
 | D16 | Los datos oficiales en `data/` se conservan byte a byte (sin conversión de saltos de línea) | El paquete es la fuente de verdad y no se modifica |
+| D17 | Capas con puertos y adaptadores: `core`, `extraction`, `app`, `infra`, `evaluation` | El núcleo de reglas queda independiente del proveedor y de los archivos; se prueba sin red |
+| D18 | Las reglas de dependencia entre capas se verifican con un test | Evita que la arquitectura se degrade sin que nadie lo note |
+| D19 | Sin framework de orquestación (por ejemplo LangChain); SDK de OpenAI + pydantic | El flujo es una sola llamada estructurada; un framework añadiría complejidad sin ventaja |
+| D20 | La evaluación corre las notas en paralelo (8 llamadas simultáneas) | La espera es de red; baja de ~5 minutos a ~40 segundos sin cambiar los resultados |

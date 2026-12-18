@@ -10,7 +10,7 @@ Requisitos: [uv](https://docs.astral.sh/uv/) y una clave de OpenAI para la extra
 uv sync
 cp .env.example .env              # completar OPENAI_API_KEY
 uv run --env-file .env est01 assess NOTA-028        # una nota, con su evidencia
-uv run --env-file .env est01 evaluate               # evaluación completa → results/
+uv run --env-file .env est01 evaluate               # evaluación completa → results/ (~40 s)
 uv run est01 log NOTA-010 visto                     # registra la respuesta del médico
 uv run pytest                                       # pruebas (las «live» se omiten sin clave)
 ```
@@ -46,6 +46,61 @@ Aviso al médico: —
 Para las exclusiones, «cumple» significa que la exclusión se da (aquí, la persona usa insulina). Un candidato recibe un aviso como este (`NOTA-010`):
 
 > EST-01 · PAC-310 podría ser candidato. Cumple: edad, diagnóstico, HbA1c. Sin exclusiones detectadas. Revise la evidencia antes de conversar con el paciente. Este aviso no contacta al paciente.
+
+## Arquitectura
+
+El sistema se organiza en capas con **puertos y adaptadores**. La idea central: el núcleo de reglas es código puro que no sabe que existe OpenAI, y el modelo se enchufa desde afuera a través de un contrato (`Extractor`). Así las reglas se prueban sin red ni costo, y el proveedor se puede cambiar sin tocarlas.
+
+```mermaid
+flowchart TD
+    CLI["cli.py<br/>comandos: assess · evaluate · log"]
+    APP["app/pipeline.py<br/>une los pasos para una nota"]
+    EVAL["evaluation/<br/>métricas · regla simple · reportes"]
+    INFRA["infra/<br/>lee CSV · registro de respuestas"]
+    CORE["core/<br/>reglas puras: criterios · decisión · aviso · privacidad"]
+    PORT["extraction/base.py<br/>contrato Extractor"]
+    ADAPTER["extraction/openai_extractor.py<br/>único código que habla con OpenAI"]
+
+    CLI --> APP
+    CLI --> EVAL
+    CLI --> INFRA
+    EVAL --> APP
+    EVAL --> INFRA
+    APP --> CORE
+    APP --> PORT
+    ADAPTER -. implementa .-> PORT
+    PORT --> CORE
+    INFRA --> CORE
+```
+
+Las flechas indican «depende de». El núcleo (`core/`) no depende de nada del proyecto, y nadie fuera de `openai_extractor.py` importa la librería de OpenAI.
+
+| Carpeta | Contenido | Para qué sirve |
+|---|---|---|
+| `core/` | `domain`, `criteria`, `decision`, `notice`, `privacy`, `sentences`, `facts` | Reglas del estudio y vocabulario. Sin red ni archivos |
+| `extraction/` | `base` (contrato), `openai_extractor` (adaptador) | Obtener los hechos de una nota |
+| `app/` | `pipeline` | Evaluar una nota, o todas en paralelo |
+| `infra/` | `data`, `response_log` | Leer los CSV y guardar la respuesta del médico |
+| `evaluation/` | `metrics`, `baseline` | Métricas, regla simple de comparación y reportes |
+| `cli.py`, `config.py` | | Comandos y constantes (fecha de referencia, modelo, precios) |
+
+**Flujo de una nota:**
+
+```mermaid
+flowchart LR
+    N["Nota clínica"] --> P["Ocultar datos<br/>personales"]
+    P --> S["Separar en<br/>oraciones [0] [1] …"]
+    S --> E["Modelo extrae hechos<br/>+ nº de oración"]
+    E --> C["Código aplica los<br/>criterios y cita la oración"]
+    C --> D["Decisión:<br/>candidato · no candidato · revisar"]
+    D --> A["Aviso al médico<br/>(plantilla, ≤ 60 palabras)"]
+```
+
+**Reglas de dependencia verificadas por tests** (`tests/test_architecture.py`): `core` no importa a ninguna otra capa; `extraction` e `infra` solo dependen de `core`; solo `openai_extractor.py` importa `openai`. Si alguien rompe una regla, el test falla.
+
+**Por qué sin un framework de orquestación.** El flujo es una única llamada estructurada por nota. Para eso bastan el SDK de OpenAI y [pydantic](https://docs.pydantic.dev) (que define la forma de los hechos y obliga al modelo a respetarla). Un framework como LangChain aporta valor con cadenas de varios pasos, agentes o varios proveedores; aquí agregaría una dependencia y una capa sin ventaja, y el contrato `Extractor` ya cubre el cambio de proveedor. Es un criterio de diseño y no se midió contra una alternativa con framework.
+
+**Concurrencia.** La evaluación procesa varias notas a la vez (8 llamadas simultáneas), porque casi todo el tiempo se va en esperar la red. Con 85 notas baja de unos 5 minutos a unos 40 segundos y los resultados son idénticos. Cada nota es independiente, por lo que no hay estado compartido.
 
 ## Resultados
 
