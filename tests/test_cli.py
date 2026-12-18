@@ -95,11 +95,11 @@ def test_recorded_flag_ignores_an_available_key(capsys, monkeypatch):
     assert "respuestas grabadas" in capsys.readouterr().out
 
 
-def test_old_english_command_names_are_gone(capsys):
-    for name in ("assess", "evaluate", "log", "record"):
-        with pytest.raises(SystemExit) as error:
-            main([name])
-        assert error.value.code == 2
+@pytest.mark.parametrize("name", ["assess", "evaluate", "log", "record"])
+def test_old_english_command_names_are_gone(name, capsys):
+    with pytest.raises(SystemExit) as error:
+        main([name])
+    assert error.value.code == 2
     assert "invalid choice" in capsys.readouterr().err
 
 

@@ -98,6 +98,7 @@ def _parser() -> argparse.ArgumentParser:
         help="Conjunto de notas donde buscarla (por defecto: oficial).",
     )
     _add_provider_flags(analyze)
+    analyze.set_defaults(handler=_run_assess)
 
     evaluate = _subcommand(
         commands,
@@ -106,6 +107,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     evaluate.add_argument("--salida", type=Path, default=RESULTS_DIR, help="Carpeta de reportes.")
     _add_provider_flags(evaluate)
+    evaluate.set_defaults(handler=_run_evaluate)
 
     record = _subcommand(
         commands,
@@ -113,6 +115,7 @@ def _parser() -> argparse.ArgumentParser:
         "Graba las respuestas reales del modelo para reproducirlas sin clave.",
     )
     record.add_argument("--salida", type=Path, default=RECORDINGS, help="Archivo de grabación.")
+    record.set_defaults(handler=_run_record)
 
     register = _subcommand(
         commands, "registrar-respuesta", "Registra qué hizo el médico con un aviso."
@@ -122,6 +125,7 @@ def _parser() -> argparse.ArgumentParser:
     register.add_argument(
         "--archivo", type=Path, default=RESPONSE_LOG, help="Archivo donde se registra."
     )
+    register.set_defaults(handler=_run_log)
     return parser
 
 
@@ -221,20 +225,34 @@ def _log(note_id: str, action: str, path: Path) -> int:
     return 0
 
 
+def _pick_extractor(args: argparse.Namespace, injected: Extractor | None) -> tuple[Extractor, str]:
+    if injected is not None:
+        return injected, "extractor inyectado (pruebas)"
+    return select_extractor(args.source, dict(os.environ), RECORDINGS)
+
+
+def _run_assess(args: argparse.Namespace, injected: Extractor | None) -> int:
+    extractor, source = _pick_extractor(args, injected)
+    return _assess(args.id_nota, args.conjunto, extractor, source)
+
+
+def _run_evaluate(args: argparse.Namespace, injected: Extractor | None) -> int:
+    extractor, source = _pick_extractor(args, injected)
+    model = os.environ.get("EST01_MODEL", DEFAULT_MODEL)
+    return _evaluate(args.salida, extractor, model, source)
+
+
+def _run_record(args: argparse.Namespace, injected: Extractor | None) -> int:
+    return _record(args.salida, dict(os.environ))
+
+
+def _run_log(args: argparse.Namespace, injected: Extractor | None) -> int:
+    return _log(args.id_nota, args.accion, args.archivo)
+
+
 def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> int:
     args = _parser().parse_args(argv)
-    if args.command == "registrar-respuesta":
-        return _log(args.id_nota, args.accion, args.archivo)
-    if args.command == "grabar-respuestas":
-        return _record(args.salida, dict(os.environ))
-    env = dict(os.environ)
-    if extractor is None:
-        extractor, source = select_extractor(args.source, env, RECORDINGS)
-    else:
-        source = "extractor inyectado (pruebas)"
-    if args.command == "analizar-nota":
-        return _assess(args.id_nota, args.conjunto, extractor, source)
-    return _evaluate(args.salida, extractor, env.get("EST01_MODEL", DEFAULT_MODEL), source)
+    return args.handler(args, extractor)
 
 
 def run() -> None:
