@@ -5,20 +5,9 @@ import os
 import sys
 from pathlib import Path
 
+from est01.app.pipeline import Assessment, assess, assess_all
 from est01.config import DEFAULT_MODEL
-from est01.data import (
-    HARD_LABELS,
-    HARD_NOTES,
-    OFFICIAL_LABELS,
-    OFFICIAL_NOTES,
-    RESPONSE_LOG,
-    RESULTS_DIR,
-    TEST_LABELS,
-    TEST_NOTES,
-    load_labels,
-    load_notes,
-)
-from est01.evaluation import (
+from est01.evaluation.metrics import (
     Prediction,
     baseline_prediction,
     compute_metrics,
@@ -30,8 +19,19 @@ from est01.evaluation import (
 )
 from est01.extraction.base import Extractor
 from est01.extraction.openai_extractor import build_extractor
-from est01.pipeline import Assessment, assess
-from est01.response_log import ACTIONS, append_response
+from est01.infra.data import (
+    HARD_LABELS,
+    HARD_NOTES,
+    OFFICIAL_LABELS,
+    OFFICIAL_NOTES,
+    RESPONSE_LOG,
+    RESULTS_DIR,
+    TEST_LABELS,
+    TEST_NOTES,
+    load_labels,
+    load_notes,
+)
+from est01.infra.response_log import ACTIONS, append_response
 
 NOTE_SETS = {"oficial": OFFICIAL_NOTES, "prueba": TEST_NOTES, "dificil": HARD_NOTES}
 
@@ -77,7 +77,7 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str) -> int:
     test_notes, test_labels = load_notes(TEST_NOTES), load_labels(TEST_LABELS)
     hard_notes, hard_labels = load_notes(HARD_NOTES), load_labels(HARD_LABELS)
     all_notes = {**official_notes, **test_notes, **hard_notes}
-    assessments = {note_id: assess(note, extractor) for note_id, note in all_notes.items()}
+    assessments = assess_all(all_notes, extractor)
 
     metric_sections, error_sections = [], []
     for title, notes, labels in (

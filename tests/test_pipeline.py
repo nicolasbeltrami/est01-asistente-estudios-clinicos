@@ -1,10 +1,9 @@
 import pytest
 from factories import RecordingExtractor, make_facts
 
-from est01.data import load_labels, load_notes
-from est01.domain import Criterion, Outcome, Status
-from est01.extraction.base import UnavailableExtractor
-from est01.extraction.facts import (
+from est01.app.pipeline import assess
+from est01.core.domain import Criterion, Outcome, Status
+from est01.core.facts import (
     AgeFact,
     DiabetesFact,
     Facts,
@@ -13,8 +12,9 @@ from est01.extraction.facts import (
     PregnancyFact,
     StudyFact,
 )
-from est01.pipeline import assess
-from est01.privacy import find_pii
+from est01.core.privacy import find_pii
+from est01.extraction.base import UnavailableExtractor
+from est01.infra.data import load_labels, load_notes
 
 NOTES = load_notes()
 CONTACT_NOTES = [note for note in NOTES.values() if "Datos de contacto" in note.text]

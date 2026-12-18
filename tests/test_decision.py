@@ -1,8 +1,8 @@
 import pytest
 
-from est01.data import load_labels
-from est01.decision import decide
-from est01.domain import Criterion, Outcome, Status
+from est01.core.decision import decide
+from est01.core.domain import Criterion, Outcome, Status
+from est01.infra.data import load_labels
 
 C = Criterion
 S = Status

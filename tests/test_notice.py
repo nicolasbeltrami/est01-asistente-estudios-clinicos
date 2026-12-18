@@ -1,7 +1,7 @@
 import pytest
 
-from est01.domain import Criterion, Outcome, Status
-from est01.notice import MAX_WORDS, build_notice
+from est01.core.domain import Criterion, Outcome, Status
+from est01.core.notice import MAX_WORDS, build_notice
 
 C = Criterion
 S = Status

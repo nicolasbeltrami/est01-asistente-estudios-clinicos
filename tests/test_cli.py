@@ -2,7 +2,7 @@ from factories import RecordingExtractor, make_facts
 
 from est01.cli import main
 from est01.extraction.base import UnavailableExtractor
-from est01.response_log import read_responses
+from est01.infra.response_log import read_responses
 
 
 def test_assess_without_key_sends_note_to_review(capsys, monkeypatch):

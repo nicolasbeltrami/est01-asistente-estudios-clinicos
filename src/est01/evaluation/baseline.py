@@ -2,9 +2,9 @@
 
 import re
 
-from est01.criteria import AGE_RANGE, HBA1C_RANGE, SEVERE_EGFR, in_range
-from est01.domain import Criterion, Status
-from est01.sentences import split_sentences
+from est01.core.criteria import AGE_RANGE, HBA1C_RANGE, SEVERE_EGFR, in_range
+from est01.core.domain import Criterion, Status
+from est01.core.sentences import split_sentences
 
 AGE = re.compile(r"(\d+)\s*años")
 HBA1C = re.compile(r"hba1c\D*?(\d+(?:[.,]\d+)?)", re.IGNORECASE)

@@ -1,7 +1,7 @@
 import pytest
 
-from est01.data import load_notes
-from est01.privacy import find_pii, redact
+from est01.core.privacy import find_pii, redact
+from est01.infra.data import load_notes
 
 NOTES = load_notes()
 CONTACT_NOTES = [note for note in NOTES.values() if "Datos de contacto" in note.text]

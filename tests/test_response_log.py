@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from est01.response_log import append_response, read_responses
+from est01.infra.response_log import append_response, read_responses
 
 
 def test_append_only_keeps_previous_entries(tmp_path):

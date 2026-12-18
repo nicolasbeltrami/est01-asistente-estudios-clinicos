@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from est01.extraction.facts import Facts
+from est01.core.facts import Facts
 
 
 class ExtractionError(Exception):

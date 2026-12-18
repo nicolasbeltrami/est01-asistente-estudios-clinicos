@@ -1,5 +1,5 @@
-from est01.baseline import assess_baseline
-from est01.domain import Criterion, Status
+from est01.core.domain import Criterion, Status
+from est01.evaluation.baseline import assess_baseline
 
 C = Criterion
 S = Status

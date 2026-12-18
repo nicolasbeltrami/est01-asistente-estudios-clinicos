@@ -6,6 +6,9 @@ REFERENCE_MONTH = 12
 
 DEFAULT_MODEL = "gpt-6-luna"
 
+# Concurrent extractor calls during evaluation (I/O bound: each call waits on the network).
+DEFAULT_WORKERS = 8
+
 # USD per 1M tokens (input, output), Standard tier.
 # Source: https://developers.openai.com/api/docs/pricing (checked 2026-12-17).
 PRICES_PER_MILLION: dict[str, tuple[float, float]] = {

@@ -3,7 +3,7 @@
 import re
 from collections.abc import Mapping
 
-from est01.domain import INCLUSIONS, Criterion, Outcome, Status
+from est01.core.domain import INCLUSIONS, Criterion, Outcome, Status
 
 MAX_WORDS = 60
 PATIENT_ID = re.compile(r"PAC-\d{3}")

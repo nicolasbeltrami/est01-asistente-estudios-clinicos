@@ -1,7 +1,7 @@
 from collections import Counter
 
-from est01.data import load_labels, load_notes
-from est01.domain import Criterion, Outcome, Status
+from est01.core.domain import Criterion, Outcome, Status
+from est01.infra.data import load_labels, load_notes
 
 
 def test_load_notes_reads_all_official_notes():

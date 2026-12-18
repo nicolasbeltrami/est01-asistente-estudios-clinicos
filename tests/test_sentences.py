@@ -1,5 +1,5 @@
-from est01.data import load_notes
-from est01.sentences import split_sentences
+from est01.core.sentences import split_sentences
+from est01.infra.data import load_notes
 
 
 def test_split_official_note_into_numbered_sentences():

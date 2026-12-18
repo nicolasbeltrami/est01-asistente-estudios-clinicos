@@ -4,13 +4,13 @@ import pytest
 from factories import make_facts
 from openai import OpenAIError
 
+from est01.app.pipeline import assess
 from est01.config import DEFAULT_MODEL
-from est01.data import load_notes
+from est01.core.facts import Facts
+from est01.core.privacy import find_pii
 from est01.extraction.base import ExtractionError, UnavailableExtractor, Usage, format_sentences
-from est01.extraction.facts import Facts
 from est01.extraction.openai_extractor import SYSTEM_PROMPT, OpenAIExtractor, build_extractor
-from est01.pipeline import assess
-from est01.privacy import find_pii
+from est01.infra.data import load_notes
 
 
 class FakeResponses:
