@@ -1,10 +1,9 @@
 """Loading of notes and labels from the CSV files."""
 
 import csv
-from dataclasses import dataclass
 from pathlib import Path
 
-from est01.core.domain import Criterion, Outcome, Status
+from est01.core.domain import Criterion, Label, Note, Outcome, Status
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = PROJECT_ROOT / "data"
@@ -18,22 +17,6 @@ TEST_NOTES = FIXTURES_DIR / "notas_prueba.csv"
 TEST_LABELS = FIXTURES_DIR / "etiquetas_prueba.csv"
 HARD_NOTES = FIXTURES_DIR / "notas_dificiles.csv"
 HARD_LABELS = FIXTURES_DIR / "etiquetas_dificiles.csv"
-
-
-@dataclass(frozen=True)
-class Note:
-    note_id: str
-    patient_id: str
-    sex_code: int  # Norma Técnica N°231: 1 hombre, 2 mujer
-    doctor_id: str
-    text: str
-
-
-@dataclass(frozen=True)
-class Label:
-    note_id: str
-    outcome: Outcome
-    criteria: dict[Criterion, Status]
 
 
 def load_notes(path: Path = OFFICIAL_NOTES) -> dict[str, Note]:

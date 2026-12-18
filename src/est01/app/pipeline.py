@@ -4,13 +4,12 @@ from dataclasses import dataclass
 
 from est01.core.criteria import evaluate
 from est01.core.decision import decide
-from est01.core.domain import Criterion, CriterionResult, Outcome, Status
+from est01.core.domain import Criterion, CriterionResult, Note, Outcome, Status
 from est01.core.facts import Facts
 from est01.core.notice import build_notice
 from est01.core.privacy import redact
 from est01.core.sentences import split_sentences
 from est01.extraction.base import ExtractionError, Extractor, Usage, format_sentences
-from est01.infra.data import Note
 
 
 @dataclass(frozen=True)

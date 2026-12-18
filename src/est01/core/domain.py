@@ -41,3 +41,19 @@ class CriterionResult:
     criterion: Criterion
     status: Status
     quote: str | None
+
+
+@dataclass(frozen=True)
+class Note:
+    note_id: str
+    patient_id: str
+    sex_code: int  # Norma Técnica N°231: 1 hombre, 2 mujer
+    doctor_id: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Label:
+    note_id: str
+    outcome: Outcome
+    criteria: dict[Criterion, Status]
