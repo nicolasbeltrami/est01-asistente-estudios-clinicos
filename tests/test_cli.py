@@ -8,14 +8,14 @@ from est01.infra.response_log import read_responses
 
 def test_assess_without_key_sends_note_to_review(capsys, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert main(["assess", "NOTA-028", "--openai"]) == 0
+    assert main(["analizar-nota", "NOTA-028", "--openai"]) == 0
     output = capsys.readouterr().out
     assert "NOTA-028 · PAC-328 · resultado: revisar" in output
     assert "OPENAI_API_KEY no configurada" in output
 
 
 def test_assess_prints_quotes_and_notice(capsys):
-    assert main(["assess", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
+    assert main(["analizar-nota", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
     output = capsys.readouterr().out
     assert "resultado: candidato" in output
     assert "Aviso al médico: EST-01 · PAC-303 podría ser candidato." in output
@@ -23,24 +23,24 @@ def test_assess_prints_quotes_and_notice(capsys):
 
 def test_assess_test_note(capsys):
     extractor = RecordingExtractor(make_facts())
-    assert main(["assess", "PRUEBA-01", "--set", "prueba"], extractor=extractor) == 0
+    assert main(["analizar-nota", "PRUEBA-01", "--conjunto", "prueba"], extractor=extractor) == 0
     assert "PRUEBA-01 · PAC-901" in capsys.readouterr().out
 
 
 def test_assess_hard_note(capsys):
     extractor = RecordingExtractor(make_facts())
-    assert main(["assess", "DIFICIL-08", "--set", "dificil"], extractor=extractor) == 0
+    assert main(["analizar-nota", "DIFICIL-08", "--conjunto", "dificil"], extractor=extractor) == 0
     assert "DIFICIL-08 · PAC-808" in capsys.readouterr().out
 
 
 def test_assess_unknown_note_fails(capsys):
-    assert main(["assess", "NOTA-999"], extractor=UnavailableExtractor("x")) == 2
+    assert main(["analizar-nota", "NOTA-999"], extractor=UnavailableExtractor("x")) == 2
     assert "NOTA-999" in capsys.readouterr().err
 
 
 def test_log_appends_doctor_response(tmp_path):
     path = tmp_path / "respuestas.jsonl"
-    assert main(["log", "NOTA-010", "visto", "--path", str(path)]) == 0
+    assert main(["registrar-respuesta", "NOTA-010", "visto", "--archivo", str(path)]) == 0
     [entry] = read_responses(path)
     assert entry["paciente_id"] == "PAC-310"
     assert entry["medico_id"] == "MED-05"
@@ -48,7 +48,10 @@ def test_log_appends_doctor_response(tmp_path):
 
 
 def test_evaluate_writes_reports(tmp_path):
-    code = main(["evaluate", "--out", str(tmp_path)], extractor=UnavailableExtractor("sin clave"))
+    code = main(
+        ["evaluar-asistente", "--salida", str(tmp_path)],
+        extractor=UnavailableExtractor("sin clave"),
+    )
     assert code == 0  # everything goes to review: no lost candidates, checks pass
     assert "Candidatos perdidos" in (tmp_path / "metrics.md").read_text(encoding="utf-8")
     assert "Errores de extracción" in (tmp_path / "errors.md").read_text(encoding="utf-8")
@@ -56,7 +59,7 @@ def test_evaluate_writes_reports(tmp_path):
 
 def test_assess_without_key_uses_recorded_responses_and_says_so(capsys, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert main(["assess", "NOTA-028"]) == 0
+    assert main(["analizar-nota", "NOTA-028"]) == 0
     output = capsys.readouterr().out
     assert "resultado: no_candidato" in output
     assert "respuestas grabadas" in output
@@ -65,28 +68,44 @@ def test_assess_without_key_uses_recorded_responses_and_says_so(capsys, monkeypa
 
 def test_record_requires_an_api_key(capsys, monkeypatch, tmp_path):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert main(["record", "--out", str(tmp_path / "r.jsonl")]) == 2
+    assert main(["grabar-respuestas", "--salida", str(tmp_path / "r.jsonl")]) == 2
     assert "OPENAI_API_KEY" in capsys.readouterr().err
 
 
 def test_assess_prints_the_icd10_code(capsys):
-    assert main(["assess", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
+    assert main(["analizar-nota", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
     assert "Diagnóstico (CIE-10): E11" in capsys.readouterr().out
 
 
 def test_assess_prints_not_coded_when_there_is_no_type_2_diagnosis(capsys):
-    assert main(["assess", "NOTA-003"], extractor=UnavailableExtractor("x")) == 0
+    assert main(["analizar-nota", "NOTA-003"], extractor=UnavailableExtractor("x")) == 0
     assert "Diagnóstico (CIE-10): no codificado" in capsys.readouterr().out
 
 
 def test_provider_flags_are_mutually_exclusive(capsys):
     with pytest.raises(SystemExit) as error:
-        main(["assess", "NOTA-028", "--openai", "--recorded"])
+        main(["analizar-nota", "NOTA-028", "--openai", "--grabadas"])
     assert error.value.code == 2
     assert "not allowed with" in capsys.readouterr().err
 
 
 def test_recorded_flag_ignores_an_available_key(capsys, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    assert main(["assess", "NOTA-028", "--recorded"]) == 0
+    assert main(["analizar-nota", "NOTA-028", "--grabadas"]) == 0
     assert "respuestas grabadas" in capsys.readouterr().out
+
+
+def test_old_english_command_names_are_gone(capsys):
+    for name in ("assess", "evaluate", "log", "record"):
+        with pytest.raises(SystemExit) as error:
+            main([name])
+        assert error.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
+def test_help_lists_the_spanish_commands(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    output = capsys.readouterr().out
+    for name in ("analizar-nota", "evaluar-asistente", "registrar-respuesta", "grabar-respuestas"):
+        assert name in output

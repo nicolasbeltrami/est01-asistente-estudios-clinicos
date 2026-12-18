@@ -178,9 +178,9 @@ Registro: archivo JSONL de solo agregado con `timestamp`, `nota_id`, `paciente_i
 
 | Comando | Qué hace |
 |---|---|
-| `est01 assess NOTA-xxx` | Criterios con cita, resultado y aviso de una nota |
-| `est01 evaluate` | Corre la evaluación completa y escribe `results/` |
-| `est01 log NOTA-xxx <accion>` | Registra la respuesta del médico |
+| `est01 analizar-nota NOTA-xxx` | Criterios con cita, resultado y aviso de una nota |
+| `est01 evaluar-asistente` | Corre la evaluación completa y escribe `results/` |
+| `est01 registrar-respuesta NOTA-xxx <accion>` | Registra la respuesta del médico |
 
 ## 12. Tests (TDD)
 

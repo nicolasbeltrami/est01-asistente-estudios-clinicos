@@ -38,8 +38,8 @@ from est01.infra.env import load_environment
 from est01.infra.response_log import ACTIONS, append_response
 
 SOURCE_HELP = (
-    "Sin indicar: modelo en vivo si hay OPENAI_API_KEY (en el entorno o en .env), "
-    "si no las respuestas grabadas."
+    "Sin indicar --openai ni --grabadas: modelo en vivo si hay OPENAI_API_KEY "
+    "(en el entorno o en .env); si no, las respuestas grabadas."
 )
 
 
@@ -53,11 +53,11 @@ def _add_provider_flags(command: argparse.ArgumentParser) -> None:
         help="Fuerza el modelo en vivo de OpenAI.",
     )
     group.add_argument(
-        "--recorded",
+        "--grabadas",
         dest="source",
         action="store_const",
         const="recorded",
-        help="Fuerza las respuestas grabadas del modelo (sin clave).",
+        help="Fuerza las respuestas grabadas del modelo (no necesita clave).",
     )
     command.set_defaults(source="auto")
     command.epilog = SOURCE_HELP
@@ -66,26 +66,62 @@ def _add_provider_flags(command: argparse.ArgumentParser) -> None:
 NOTE_SETS = {"oficial": OFFICIAL_NOTES, "prueba": TEST_NOTES, "dificil": HARD_NOTES}
 
 
+def _add_help(command: argparse.ArgumentParser) -> None:
+    command.add_argument("-h", "--help", action="help", help="Muestra esta ayuda y termina.")
+
+
+def _subcommand(commands, name: str, help_text: str) -> argparse.ArgumentParser:
+    command = commands.add_parser(name, help=help_text, add_help=False)
+    _add_help(command)
+    return command
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="est01", description="Asistente EST-01: posibles candidatos a un estudio clínico."
+        prog="est01",
+        description="Asistente EST-01: posibles candidatos a un estudio clínico.",
+        add_help=False,
     )
-    commands = parser.add_subparsers(dest="command", required=True)
-    assess_cmd = commands.add_parser("assess", help="Evalúa una nota y muestra la evidencia.")
-    assess_cmd.add_argument("note_id")
-    assess_cmd.add_argument("--set", choices=sorted(NOTE_SETS), default="oficial")
-    _add_provider_flags(assess_cmd)
-    evaluate_cmd = commands.add_parser("evaluate", help="Evalúa todo y escribe los reportes.")
-    evaluate_cmd.add_argument("--out", type=Path, default=RESULTS_DIR)
-    _add_provider_flags(evaluate_cmd)
-    record_cmd = commands.add_parser(
-        "record", help="Graba las respuestas reales del modelo para reproducirlas sin clave."
+    _add_help(parser)
+    commands = parser.add_subparsers(dest="command", required=True, title="comandos")
+
+    analyze = _subcommand(
+        commands,
+        "analizar-nota",
+        "Analiza una nota: criterios con su cita, resultado y aviso al médico.",
     )
-    record_cmd.add_argument("--out", type=Path, default=RECORDINGS)
-    log_cmd = commands.add_parser("log", help="Registra la respuesta del médico a un aviso.")
-    log_cmd.add_argument("note_id")
-    log_cmd.add_argument("action", choices=ACTIONS)
-    log_cmd.add_argument("--path", type=Path, default=RESPONSE_LOG)
+    analyze.add_argument("id_nota", help="Identificador de la nota, por ejemplo NOTA-028.")
+    analyze.add_argument(
+        "--conjunto",
+        choices=sorted(NOTE_SETS),
+        default="oficial",
+        help="Conjunto de notas donde buscarla (por defecto: oficial).",
+    )
+    _add_provider_flags(analyze)
+
+    evaluate = _subcommand(
+        commands,
+        "evaluar-asistente",
+        "Mide el asistente contra las notas etiquetadas y escribe los reportes.",
+    )
+    evaluate.add_argument("--salida", type=Path, default=RESULTS_DIR, help="Carpeta de reportes.")
+    _add_provider_flags(evaluate)
+
+    record = _subcommand(
+        commands,
+        "grabar-respuestas",
+        "Graba las respuestas reales del modelo para reproducirlas sin clave.",
+    )
+    record.add_argument("--salida", type=Path, default=RECORDINGS, help="Archivo de grabación.")
+
+    register = _subcommand(
+        commands, "registrar-respuesta", "Registra qué hizo el médico con un aviso."
+    )
+    register.add_argument("id_nota", help="Identificador de la nota, por ejemplo NOTA-010.")
+    register.add_argument("accion", choices=ACTIONS, help="Respuesta del médico.")
+    register.add_argument(
+        "--archivo", type=Path, default=RESPONSE_LOG, help="Archivo donde se registra."
+    )
     return parser
 
 
@@ -187,18 +223,18 @@ def _log(note_id: str, action: str, path: Path) -> int:
 
 def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> int:
     args = _parser().parse_args(argv)
-    if args.command == "log":
-        return _log(args.note_id, args.action, args.path)
-    if args.command == "record":
-        return _record(args.out, dict(os.environ))
+    if args.command == "registrar-respuesta":
+        return _log(args.id_nota, args.accion, args.archivo)
+    if args.command == "grabar-respuestas":
+        return _record(args.salida, dict(os.environ))
     env = dict(os.environ)
     if extractor is None:
         extractor, source = select_extractor(args.source, env, RECORDINGS)
     else:
         source = "extractor inyectado (pruebas)"
-    if args.command == "assess":
-        return _assess(args.note_id, args.set, extractor, source)
-    return _evaluate(args.out, extractor, env.get("EST01_MODEL", DEFAULT_MODEL), source)
+    if args.command == "analizar-nota":
+        return _assess(args.id_nota, args.conjunto, extractor, source)
+    return _evaluate(args.salida, extractor, env.get("EST01_MODEL", DEFAULT_MODEL), source)
 
 
 def run() -> None:
