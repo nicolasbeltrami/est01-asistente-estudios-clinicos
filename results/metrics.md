@@ -82,8 +82,8 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 |---|---|---|
 | Candidatos perdidos (debe ser 0) | 0 | 1 |
 | Recall de candidatos | 80,0 % | 60,0 % |
-| Acierto por criterio (promedio) | 96,7 % | 78,0 % |
-| Tasa de «revisar» | 30,8 % | 7,7 % |
+| Acierto por criterio (promedio) | 95,6 % | 78,0 % |
+| Tasa de «revisar» | 23,1 % | 7,7 % |
 
 ### Acierto por criterio
 
@@ -91,7 +91,7 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 |---|---|---|
 | edad | 100,0 % | 92,3 % |
 | diagnostico | 84,6 % | 84,6 % |
-| hba1c | 100,0 % | 92,3 % |
+| hba1c | 92,3 % | 92,3 % |
 | embarazo | 100,0 % | 0,0 % |
 | renal | 100,0 % | 100,0 % |
 | insulina | 100,0 % | 76,9 % |
@@ -103,7 +103,7 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 |---|---|---|---|
 | candidato | 4 | 0 | 1 |
 | no_candidato | 0 | 4 | 1 |
-| revisar | 1 | 0 | 2 |
+| revisar | 1 | 1 | 1 |
 
 ### Matriz de confusión: regla simple
 
@@ -122,4 +122,4 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 
 ## Costo
 
-- Costo promedio por nota: US$ 0,000220
+- Costo promedio por nota: US$ 0,000218

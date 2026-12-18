@@ -68,24 +68,26 @@ Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/error
 |---|---|---|
 | Candidatos perdidos | **0** | 1 |
 | Recall de candidatos | 80,0 % | 60,0 % |
-| Acierto por criterio (promedio de 7) | 96,7 % | 78,0 % |
-| Tasa de «revisar» | 30,8 % | 7,7 % |
+| Acierto por criterio (promedio de 7) | 95,6 % | 78,0 % |
+| Tasa de «revisar» | 23,1 % | 7,7 % |
 
 Las notas de prueba y las difíciles, con sus etiquetas, fueron escritas para este proyecto (`tests/fixtures/`), por lo que **no son una validación independiente**.
 
 **Por qué esta métrica.** El error más grave según la regla R5 es dejar fuera a una persona que sí podría participar, así que la métrica principal es el número de candidatos perdidos y debe ser 0. Solo con eso, enviar todo a «revisar» parecería perfecto; por eso se reporta también la **tasa de «revisar»** (la carga para el médico), el recall y el acierto por criterio, con matriz de confusión completa.
 
-**Verificaciones automáticas** (en las 85 notas): 0 citas no literales (CA2), 0 notas con datos personales en la salida o en lo enviado al modelo (CA3), 0 avisos de más de 60 palabras (CA6). Dos corridas completas sobre las primeras 72 notas dieron resultados idénticos.
+**Verificaciones automáticas** (en las 85 notas): 0 citas no literales (CA2), 0 notas con datos personales en la salida o en lo enviado al modelo (CA3), 0 avisos de más de 60 palabras (CA6). Dos corridas completas sobre las primeras 72 notas dieron resultados idénticos; en las 13 notas difíciles hubo una diferencia entre corridas (ver «Errores explicados»). Los números de esta sección corresponden a la última corrida, guardada en `results/`.
 
 ## Errores explicados
 
-En las 30 notas oficiales y en las 12 de prueba el asistente no tuvo errores. En las 13 notas difíciles tuvo tres, todos de la misma familia: datos que el modelo de hechos no puede representar. Ninguno dejó a un candidato como «no candidato».
+En las 30 notas oficiales y en las 12 de prueba el asistente no tuvo errores. En las 13 notas difíciles tuvo tres errores reproducibles, todos de la misma familia: datos que el modelo de hechos no puede representar. Ninguno dejó a un candidato como «no candidato».
 
 1. **DIFICIL-03: no detectó una contradicción.** La nota dice «diagnosticada en 2016» y más adelante «el diagnóstico fue hace 5 meses». El asistente tomó 2016, marcó el diagnóstico como «cumple» y la nota como candidato; lo correcto era «revisar». El modelo de hechos guarda un solo diagnóstico y no puede expresar que la nota se contradice. Es el error más delicado: el sistema mostró más seguridad de la que correspondía. Mitigación posible: pedir al modelo una marca de «datos contradictorios» y mandar esa nota a «revisar».
 2. **DIFICIL-12: duración relativa.** «Diagnosticada hace 14 meses» equivale a octubre de 2025, que cumple el criterio de un año. El esquema solo acepta año y mes, y al modelo se le pide no calcular, así que el criterio quedó en «sin información» y la nota en «revisar» en vez de candidato. Falla en la dirección segura.
 3. **DIFICIL-13: duración relativa en la exclusión.** «Terminó su participación en el estudio XYZ-12 hace 2 meses» debía marcar la exclusión como cumplida y dar «no candidato». Quedó en «sin información» y «revisar». También falla en la dirección segura.
 
 Los errores 2 y 3 son consecuencia directa de la decisión D1: el modelo extrae datos y el código calcula. La contrapartida es que el modelo nunca inventa una fecha. Los tres confirman que la decisión final debe ser de una persona: los tres casos llegan al médico con la cita literal de la nota a la vista.
+
+**Error no reproducible (DIFICIL-05).** La nota trae «HbA1c 64 mmol/mol», una unidad distinta de la del estudio (%). Lo correcto es «sin información» y «revisar», y en la mayoría de las ejecuciones fue así. En una corrida completa el modelo tomó 64 como si fuera un porcentaje, marcó el criterio como «no cumple» y la nota como «no candidato», cuando 64 mmol/mol equivale a unos 8,0 %, que está dentro del rango. Es un error en la dirección insegura: una persona que podría ser candidata habría quedado descartada. Al repetir la misma nota tres veces el resultado volvió a ser el correcto, lo que muestra que la salida del modelo no es determinista y que una sola corrida no basta para estimar su comportamiento.
 
 Un error propio de las etiquetas: en la primera versión de DIFICIL-06 etiqueté la edad de una paciente de 38 años como «cumple» (el estudio pide 40 a 75). El asistente acertó y la etiqueta estaba mal. Se corrigió la nota (44 años) para que probara lo que se quería, el embarazo posible, y el cambio quedó en el historial. Muestra que las etiquetas propias pueden contener errores.
 
@@ -107,7 +109,7 @@ Nota sobre la comparación: la regla simple nunca responde «no aplica» para em
 
 ## Costo
 
-Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por millón de tokens de entrada y US$ 0,50 por millón de salida. Costo promedio medido: **US$ 0,000220 por nota** (unos US$ 0,019 por las 85 notas). El modelo se puede cambiar con `EST01_MODEL`.
+Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por millón de tokens de entrada y US$ 0,50 por millón de salida. Costo promedio medido: **US$ 0,000218 por nota** (unos US$ 0,019 por las 85 notas). El modelo se puede cambiar con `EST01_MODEL`.
 
 ## Límites
 
@@ -116,7 +118,7 @@ Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por mill
 - **El modelo de hechos tiene un solo valor por dato.** No representa contradicciones ni duraciones relativas («hace 14 meses»); esos casos terminan en «revisar» o, en el peor caso observado (DIFICIL-03), con más seguridad de la debida.
 - **La resolución de las fechas es de mes.** Cuando el límite cae exactamente en el mes del umbral (por ejemplo, un diagnóstico de diciembre de 2025), la nota queda en «revisar», porque con mes y año no se puede decidir.
 - **El criterio de embarazo depende del sexo registrado y de la edad informada en la nota.**
-- **Una evaluación con un modelo remoto no es estrictamente reproducible.** Aquí dos corridas dieron lo mismo, pero otro modelo o una versión posterior podrían cambiar resultados.
+- **Una evaluación con un modelo remoto no es estrictamente reproducible.** Sobre las 72 notas oficiales y de prueba dos corridas dieron lo mismo, pero en las notas difíciles una corrida difirió de otra (DIFICIL-05), y otro modelo o una versión posterior podrían cambiar los resultados.
 - No se contempla el modo sin servicios pagados (modelo local). La interfaz `Extractor` permitiría agregarlo.
 
 ## Decisiones
