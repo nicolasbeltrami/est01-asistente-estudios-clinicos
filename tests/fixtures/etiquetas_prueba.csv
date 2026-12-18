@@ -1,0 +1,13 @@
+nota_id,resultado,edad,diagnostico,hba1c,embarazo,renal,insulina,otro_estudio
+PRUEBA-01,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+PRUEBA-02,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+PRUEBA-03,candidato,cumple,cumple,cumple,no_cumple,no_cumple,no_cumple,no_cumple
+PRUEBA-04,revisar,cumple,sin_info,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+PRUEBA-05,revisar,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,sin_info
+PRUEBA-06,no_candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,cumple
+PRUEBA-07,revisar,cumple,sin_info,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+PRUEBA-08,no_candidato,cumple,cumple,cumple,no_aplica,no_cumple,cumple,no_cumple
+PRUEBA-09,revisar,cumple,sin_info,sin_info,sin_info,sin_info,sin_info,sin_info
+PRUEBA-10,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+PRUEBA-11,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+PRUEBA-12,no_candidato,cumple,cumple,cumple,cumple,no_cumple,no_cumple,no_cumple
