@@ -1,0 +1,53 @@
+from factories import RecordingExtractor, make_facts
+
+from est01.cli import main
+from est01.extraction.base import UnavailableExtractor
+from est01.response_log import read_responses
+
+
+def test_assess_without_key_sends_note_to_review(capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert main(["assess", "NOTA-028"]) == 0
+    output = capsys.readouterr().out
+    assert "NOTA-028 · PAC-328 · resultado: revisar" in output
+    assert "OPENAI_API_KEY no configurada" in output
+
+
+def test_assess_prints_quotes_and_notice(capsys):
+    assert main(["assess", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
+    output = capsys.readouterr().out
+    assert "resultado: candidato" in output
+    assert "Aviso al médico: EST-01 · PAC-303 podría ser candidato." in output
+
+
+def test_assess_test_note(capsys):
+    extractor = RecordingExtractor(make_facts())
+    assert main(["assess", "PRUEBA-01", "--set", "prueba"], extractor=extractor) == 0
+    assert "PRUEBA-01 · PAC-901" in capsys.readouterr().out
+
+
+def test_assess_hard_note(capsys):
+    extractor = RecordingExtractor(make_facts())
+    assert main(["assess", "DIFICIL-08", "--set", "dificil"], extractor=extractor) == 0
+    assert "DIFICIL-08 · PAC-808" in capsys.readouterr().out
+
+
+def test_assess_unknown_note_fails(capsys):
+    assert main(["assess", "NOTA-999"], extractor=UnavailableExtractor("x")) == 2
+    assert "NOTA-999" in capsys.readouterr().err
+
+
+def test_log_appends_doctor_response(tmp_path):
+    path = tmp_path / "respuestas.jsonl"
+    assert main(["log", "NOTA-010", "visto", "--path", str(path)]) == 0
+    [entry] = read_responses(path)
+    assert entry["paciente_id"] == "PAC-310"
+    assert entry["medico_id"] == "MED-05"
+    assert entry["accion"] == "visto"
+
+
+def test_evaluate_writes_reports(tmp_path):
+    code = main(["evaluate", "--out", str(tmp_path)], extractor=UnavailableExtractor("sin clave"))
+    assert code == 0  # everything goes to review: no lost candidates, checks pass
+    assert "Candidatos perdidos" in (tmp_path / "metrics.md").read_text(encoding="utf-8")
+    assert "Errores de extracción" in (tmp_path / "errors.md").read_text(encoding="utf-8")

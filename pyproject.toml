@@ -1,0 +1,39 @@
+[project]
+name = "est01"
+version = "0.1.0"
+description = "Asistente EST-01: aviso al médico de un posible candidato a estudio clínico (datos ficticios)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=3.72.0",
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+est01 = "est01.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/est01"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = ["live: llama a la API de OpenAI (requiere OPENAI_API_KEY)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]  # long literal strings in tests; the formatter handles code
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

@@ -1,0 +1,14 @@
+nota_id,resultado,edad,diagnostico,hba1c,embarazo,renal,insulina,otro_estudio
+DIFICIL-01,no_candidato,cumple,cumple,cumple,no_aplica,no_cumple,cumple,no_cumple
+DIFICIL-02,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-03,revisar,cumple,sin_info,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-04,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-05,revisar,cumple,cumple,sin_info,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-06,revisar,cumple,cumple,cumple,sin_info,no_cumple,no_cumple,no_cumple
+DIFICIL-07,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-08,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-09,no_candidato,cumple,cumple,cumple,no_aplica,no_cumple,cumple,no_cumple
+DIFICIL-10,no_candidato,cumple,cumple,cumple,no_aplica,cumple,no_cumple,no_cumple
+DIFICIL-11,no_candidato,cumple,cumple,no_cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-12,candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,no_cumple
+DIFICIL-13,no_candidato,cumple,cumple,cumple,no_aplica,no_cumple,no_cumple,cumple

@@ -1,0 +1,47 @@
+import pytest
+
+from est01.data import load_labels
+from est01.decision import decide
+from est01.domain import Criterion, Outcome, Status
+
+C = Criterion
+S = Status
+
+CANDIDATE = {
+    C.EDAD: S.CUMPLE,
+    C.DIAGNOSTICO: S.CUMPLE,
+    C.HBA1C: S.CUMPLE,
+    C.EMBARAZO: S.NO_APLICA,
+    C.RENAL: S.NO_CUMPLE,
+    C.INSULINA: S.NO_CUMPLE,
+    C.OTRO_ESTUDIO: S.NO_CUMPLE,
+}
+
+
+def with_(**changes):
+    return {**CANDIDATE, **{C(key): value for key, value in changes.items()}}
+
+
+def test_all_inclusions_and_no_exclusions_is_candidate():
+    assert decide(CANDIDATE) is Outcome.CANDIDATO
+
+
+def test_failed_inclusion_is_not_candidate():
+    assert decide(with_(edad=S.NO_CUMPLE)) is Outcome.NO_CANDIDATO
+
+
+def test_met_exclusion_is_not_candidate():
+    assert decide(with_(insulina=S.CUMPLE)) is Outcome.NO_CANDIDATO
+
+
+def test_missing_information_is_review():
+    assert decide(with_(hba1c=S.SIN_INFO)) is Outcome.REVISAR
+
+
+def test_exclusion_wins_over_missing_information():
+    assert decide(with_(hba1c=S.SIN_INFO, insulina=S.CUMPLE)) is Outcome.NO_CANDIDATO
+
+
+@pytest.mark.parametrize("label", load_labels().values(), ids=lambda label: label.note_id)
+def test_decision_matches_every_official_label(label):
+    assert decide(label.criteria) is label.outcome
