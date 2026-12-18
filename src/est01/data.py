@@ -16,6 +16,8 @@ OFFICIAL_NOTES = DATA_DIR / "notas_clinicas.csv"
 OFFICIAL_LABELS = DATA_DIR / "etiquetas.csv"
 TEST_NOTES = FIXTURES_DIR / "notas_prueba.csv"
 TEST_LABELS = FIXTURES_DIR / "etiquetas_prueba.csv"
+HARD_NOTES = FIXTURES_DIR / "notas_dificiles.csv"
+HARD_LABELS = FIXTURES_DIR / "etiquetas_dificiles.csv"
 
 
 @dataclass(frozen=True)

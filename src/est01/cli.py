@@ -7,6 +7,8 @@ from pathlib import Path
 
 from est01.config import DEFAULT_MODEL
 from est01.data import (
+    HARD_LABELS,
+    HARD_NOTES,
     OFFICIAL_LABELS,
     OFFICIAL_NOTES,
     RESPONSE_LOG,
@@ -31,7 +33,7 @@ from est01.extraction.openai_extractor import build_extractor
 from est01.pipeline import Assessment, assess
 from est01.response_log import ACTIONS, append_response
 
-NOTE_SETS = {"oficial": OFFICIAL_NOTES, "prueba": TEST_NOTES}
+NOTE_SETS = {"oficial": OFFICIAL_NOTES, "prueba": TEST_NOTES, "dificil": HARD_NOTES}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -73,13 +75,15 @@ def _assess(note_id: str, note_set: str, extractor: Extractor) -> int:
 def _evaluate(out_dir: Path, extractor: Extractor, model: str) -> int:
     official_notes, official_labels = load_notes(OFFICIAL_NOTES), load_labels(OFFICIAL_LABELS)
     test_notes, test_labels = load_notes(TEST_NOTES), load_labels(TEST_LABELS)
-    all_notes = {**official_notes, **test_notes}
+    hard_notes, hard_labels = load_notes(HARD_NOTES), load_labels(HARD_LABELS)
+    all_notes = {**official_notes, **test_notes, **hard_notes}
     assessments = {note_id: assess(note, extractor) for note_id, note in all_notes.items()}
 
     metric_sections, error_sections = [], []
     for title, notes, labels in (
         ("Notas etiquetadas oficiales", official_notes, official_labels),
         ("Notas de prueba propias", test_notes, test_labels),
+        ("Notas difíciles propias", hard_notes, hard_labels),
     ):
         assistant = {i: Prediction(assessments[i].outcome, assessments[i].statuses) for i in labels}
         baseline = {i: baseline_prediction(notes[i]) for i in labels}
@@ -106,7 +110,7 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str) -> int:
 
 
 def _log(note_id: str, action: str, path: Path) -> int:
-    notes = {**load_notes(OFFICIAL_NOTES), **load_notes(TEST_NOTES)}
+    notes = {**load_notes(OFFICIAL_NOTES), **load_notes(TEST_NOTES), **load_notes(HARD_NOTES)}
     if note_id not in notes:
         print(f"No existe la nota {note_id}.", file=sys.stderr)
         return 2

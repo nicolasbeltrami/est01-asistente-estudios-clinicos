@@ -1,6 +1,6 @@
 import pytest
 
-from est01.data import TEST_LABELS, TEST_NOTES, load_labels, load_notes
+from est01.data import HARD_LABELS, HARD_NOTES, TEST_LABELS, TEST_NOTES, load_labels, load_notes
 from est01.decision import decide
 from est01.privacy import find_pii, redact
 
@@ -24,3 +24,17 @@ def test_personal_data_outside_contact_sentence_is_redacted():
     assert len(pii) == 3
     for value in pii:
         assert value not in redact(note.text)
+
+
+HARD_NOTE_SET = load_notes(HARD_NOTES)
+HARD_LABEL_SET = load_labels(HARD_LABELS)
+
+
+def test_every_hard_note_has_a_label():
+    assert len(HARD_NOTE_SET) == 13
+    assert set(HARD_NOTE_SET) == set(HARD_LABEL_SET)
+
+
+@pytest.mark.parametrize("label", HARD_LABEL_SET.values(), ids=lambda label: label.note_id)
+def test_hard_labels_are_internally_consistent(label):
+    assert decide(label.criteria) is label.outcome

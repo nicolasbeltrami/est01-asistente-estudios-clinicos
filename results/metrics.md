@@ -76,6 +76,43 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 | no_candidato | 2 | 1 | 0 |
 | revisar | 2 | 1 | 1 |
 
+## Notas difíciles propias (13)
+
+| Métrica | Asistente | Regla simple |
+|---|---|---|
+| Candidatos perdidos (debe ser 0) | 0 | 1 |
+| Recall de candidatos | 80,0 % | 60,0 % |
+| Acierto por criterio (promedio) | 96,7 % | 78,0 % |
+| Tasa de «revisar» | 30,8 % | 7,7 % |
+
+### Acierto por criterio
+
+| Criterio | Asistente | Regla simple |
+|---|---|---|
+| edad | 100,0 % | 92,3 % |
+| diagnostico | 84,6 % | 84,6 % |
+| hba1c | 100,0 % | 92,3 % |
+| embarazo | 100,0 % | 0,0 % |
+| renal | 100,0 % | 100,0 % |
+| insulina | 100,0 % | 76,9 % |
+| otro_estudio | 92,3 % | 100,0 % |
+
+### Matriz de confusión: asistente
+
+| Etiqueta \ Predicción | candidato | no_candidato | revisar |
+|---|---|---|---|
+| candidato | 4 | 0 | 1 |
+| no_candidato | 0 | 4 | 1 |
+| revisar | 1 | 0 | 2 |
+
+### Matriz de confusión: regla simple
+
+| Etiqueta \ Predicción | candidato | no_candidato | revisar |
+|---|---|---|---|
+| candidato | 3 | 1 | 1 |
+| no_candidato | 2 | 3 | 0 |
+| revisar | 1 | 2 | 0 |
+
 ## Verificaciones automáticas
 
 - Citas no literales (CA2): 0
@@ -85,4 +122,4 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 
 ## Costo
 
-- Costo promedio por nota: US$ 0,000224
+- Costo promedio por nota: US$ 0,000220

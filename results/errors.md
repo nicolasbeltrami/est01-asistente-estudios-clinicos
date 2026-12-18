@@ -101,6 +101,49 @@ Sin desacuerdos.
 | PRUEBA-12 | resultado | no_candidato | candidato |
 | PRUEBA-12 | embarazo | cumple | no_cumple |
 
+## Asistente · Notas difíciles propias
+
+| Nota | Campo | Esperado | Predicho |
+|---|---|---|---|
+| DIFICIL-03 | resultado | revisar | candidato |
+| DIFICIL-03 | diagnostico | sin_info | cumple |
+| DIFICIL-12 | resultado | candidato | revisar |
+| DIFICIL-12 | diagnostico | cumple | sin_info |
+| DIFICIL-13 | resultado | no_candidato | revisar |
+| DIFICIL-13 | otro_estudio | cumple | sin_info |
+
+## Regla simple · Notas difíciles propias
+
+| Nota | Campo | Esperado | Predicho |
+|---|---|---|---|
+| DIFICIL-01 | resultado | no_candidato | candidato |
+| DIFICIL-01 | embarazo | no_aplica | no_cumple |
+| DIFICIL-01 | insulina | cumple | no_cumple |
+| DIFICIL-02 | resultado | candidato | no_candidato |
+| DIFICIL-02 | embarazo | no_aplica | no_cumple |
+| DIFICIL-02 | insulina | no_cumple | cumple |
+| DIFICIL-03 | resultado | revisar | candidato |
+| DIFICIL-03 | diagnostico | sin_info | cumple |
+| DIFICIL-03 | embarazo | no_aplica | no_cumple |
+| DIFICIL-04 | embarazo | no_aplica | no_cumple |
+| DIFICIL-05 | resultado | revisar | no_candidato |
+| DIFICIL-05 | hba1c | sin_info | no_cumple |
+| DIFICIL-05 | embarazo | no_aplica | no_cumple |
+| DIFICIL-06 | resultado | revisar | no_candidato |
+| DIFICIL-06 | embarazo | sin_info | cumple |
+| DIFICIL-07 | embarazo | no_aplica | no_cumple |
+| DIFICIL-08 | resultado | candidato | revisar |
+| DIFICIL-08 | edad | cumple | sin_info |
+| DIFICIL-08 | diagnostico | cumple | sin_info |
+| DIFICIL-08 | embarazo | no_aplica | no_cumple |
+| DIFICIL-09 | resultado | no_candidato | candidato |
+| DIFICIL-09 | embarazo | no_aplica | no_cumple |
+| DIFICIL-09 | insulina | cumple | no_cumple |
+| DIFICIL-10 | embarazo | no_aplica | no_cumple |
+| DIFICIL-11 | embarazo | no_aplica | no_cumple |
+| DIFICIL-12 | embarazo | no_aplica | no_cumple |
+| DIFICIL-13 | embarazo | no_aplica | no_cumple |
+
 ## Errores de extracción
 
 Ninguno.

@@ -26,6 +26,12 @@ def test_assess_test_note(capsys):
     assert "PRUEBA-01 · PAC-901" in capsys.readouterr().out
 
 
+def test_assess_hard_note(capsys):
+    extractor = RecordingExtractor(make_facts())
+    assert main(["assess", "DIFICIL-08", "--set", "dificil"], extractor=extractor) == 0
+    assert "DIFICIL-08 · PAC-808" in capsys.readouterr().out
+
+
 def test_assess_unknown_note_fails(capsys):
     assert main(["assess", "NOTA-999"], extractor=UnavailableExtractor("x")) == 2
     assert "NOTA-999" in capsys.readouterr().err
