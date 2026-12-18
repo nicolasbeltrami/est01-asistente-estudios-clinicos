@@ -153,11 +153,11 @@ Salidas: `results/metrics.md` (tabla comparativa) y `results/errors.md` (3 error
 
 ### Regla simple (`baseline.py`)
 
-- Exclusiones: si aparece la palabra clave → `cumple`; si no → `no_cumple`. Palabras: "insulina", "embarazo", "estudio", "VFG" con número < 30.
+- Exclusiones: si aparece la palabra clave en una oración sin «sin» o «no» antes de ella → `cumple`; si no → `no_cumple`. Palabras: "insulina", "embarazo", "estudio"; renal: "VFG" con número < 30.
 - Inclusiones: primer número después de la palabra clave ("años", "HbA1c") contra el rango; "tipo 2" presente → diagnóstico `cumple`. Si la palabra no aparece → `sin_info`.
 - Misma lógica de decisión (§7).
 
-No se debilita ni se mejora a propósito.
+La negación mínima evita que frases como «Sin insulina» descarten a todos los candidatos; más allá de eso, no se ajusta.
 
 ## 11. Aviso y registro (R7, CA6)
 
