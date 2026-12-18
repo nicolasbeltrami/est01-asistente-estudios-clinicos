@@ -91,7 +91,7 @@ Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por mill
 ## Límites
 
 - **Las notas oficiales siguen una plantilla casi fija.** El 100 % del asistente en ese conjunto no permite concluir cómo se comportaría con notas reales, desordenadas o con otro formato.
-- **Las 12 notas de prueba y sus etiquetas las escribí yo.** Sirven para cubrir casos que el paquete no trae, no como validación independiente.
+- **Las 12 notas de prueba y sus etiquetas fueron escritas para este proyecto.** Sirven para cubrir casos que el paquete no trae, no como validación independiente.
 - **La resolución de las fechas es de mes.** Cuando el límite cae exactamente en el mes del umbral (por ejemplo, un diagnóstico de diciembre de 2025), la nota queda en «revisar», porque con mes y año no se puede decidir.
 - **El criterio de embarazo depende del sexo registrado y de la edad informada en la nota.**
 - **Una evaluación con un modelo remoto no es estrictamente reproducible.** Aquí dos corridas dieron lo mismo, pero otro modelo o una versión posterior podrían cambiar resultados.
