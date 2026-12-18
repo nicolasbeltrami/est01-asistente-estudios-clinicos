@@ -25,4 +25,4 @@
 | D21 | Modo grabado: las respuestas reales del modelo se guardan en `recordings/` y se reproducen cuando no hay clave | R8 acepta un modelo simulado; así cualquiera reproduce los resultados sin cuenta ni costo |
 | D22 | El modo grabado siempre se anuncia («no es una llamada en vivo») y una nota sin grabación va a «revisar» | Coherente con D5: nunca un respaldo silencioso; ante la duda, revisar |
 | D23 | Las grabaciones se identifican por un hash del texto ya redactado y solo contienen hechos y conteo de tokens | No guardan texto de las notas ni datos personales |
-
+| D24 | Se codifica con CIE-10 solo la diabetes tipo 2 (E11); lo demás queda «no codificado» | E11 es el único código que define el paquete; no se agregan códigos fuera del material del desafío |

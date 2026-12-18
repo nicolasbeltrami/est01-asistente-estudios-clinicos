@@ -9,6 +9,7 @@ from est01.core.criteria import evaluate
 from est01.core.decision import decide
 from est01.core.domain import Criterion, CriterionResult, Note, Outcome, Status
 from est01.core.facts import Facts
+from est01.core.icd10 import diagnosis_code
 from est01.core.notice import build_notice
 from est01.core.privacy import redact
 from est01.core.sentences import split_sentences
@@ -25,6 +26,7 @@ class Assessment:
     payload: str  # exact redacted text handed to the extractor
     error: str | None
     usage: Usage | None
+    diagnosis_code: str | None  # CIE-10 (E11 for type 2 diabetes)
 
     @property
     def statuses(self) -> dict[Criterion, Status]:
@@ -50,6 +52,7 @@ def assess(note: Note, extractor: Extractor) -> Assessment:
         payload=format_sentences(sentences),
         error=error,
         usage=usage,
+        diagnosis_code=diagnosis_code(facts),
     )
 
 

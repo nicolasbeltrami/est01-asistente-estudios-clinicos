@@ -47,8 +47,9 @@ uv run --env-file .env pytest -m live        # CA4 y CA5 contra la API real
 2. **Oraciones**: la nota se separa en oraciones numeradas.
 3. **Extracción**: el modelo (OpenAI, salida estructurada) devuelve **hechos** —edad, HbA1c, uso de insulina, etc.— y el número de la oración que los respalda. No decide nada.
 4. **Criterios**: el código aplica las reglas del estudio con la fecha de referencia fija 16-12-2026. La cita es la oración original de la nota, así que es literal por construcción.
-5. **Decisión**: `no_candidato` si alguna inclusión no se cumple o alguna exclusión se cumple; si no, `revisar` si falta información; si no, `candidato`.
-6. **Aviso**: para `candidato` y `revisar` se genera, con una plantilla, un aviso de máximo 60 palabras que usa solo el código `PAC-###`.
+5. **Codificación**: si el diagnóstico es diabetes tipo 2 se informa su código CIE-10, **E11**, el único que define el paquete; otros tipos quedan «no codificado».
+6. **Decisión**: `no_candidato` si alguna inclusión no se cumple o alguna exclusión se cumple; si no, `revisar` si falta información; si no, `candidato`.
+7. **Aviso**: para `candidato` y `revisar` se genera, con una plantilla, un aviso de máximo 60 palabras que usa solo el código `PAC-###`.
 
 Ejemplo real (`est01 assess NOTA-028`):
 
@@ -61,7 +62,9 @@ NOTA-028 · PAC-328 · resultado: no_candidato
   renal         no_cumple  "Función renal: creatinina 1,1 mg/dL, VFG estimada 73 mL/min."
   insulina      cumple     "Medicamentos: metformina 850 mg cada 12 horas, insulina glargina 20 UI cada noche, losartán 50 mg diarios."
   otro_estudio  no_cumple  "No participa en otros estudios clínicos."
+Diagnóstico (CIE-10): E11
 Aviso al médico: —
+Fuente de extracción: respuestas grabadas de gpt-6-luna (no es una llamada en vivo)
 ```
 
 Para las exclusiones, «cumple» significa que la exclusión se da (aquí, la persona usa insulina). Un candidato recibe un aviso como este (`NOTA-010`):
@@ -197,7 +200,7 @@ Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por mill
 - **Una evaluación con un modelo en vivo no es estrictamente reproducible.** Por eso el repositorio incluye las respuestas grabadas: con ellas los resultados son exactos. En vivo, sobre las 72 notas oficiales y de prueba dos corridas dieron lo mismo, pero DIFICIL-05 falló en 1 de 20 repeticiones, y otro modelo o una versión posterior podrían cambiar los resultados.
 - **Sin servicios pagados, solo con respuestas grabadas.** El modo sin clave reproduce las respuestas ya obtenidas; no ejecuta un modelo gratuito sobre notas nuevas. Un modelo local no está implementado, aunque la interfaz `Extractor` permitiría agregarlo.
 - **Los datos personales se eliminan por su ubicación y formato.** Se quita la frase «Datos de contacto» y se enmascaran correos, RUT y teléfonos. Un nombre escrito en otra parte de la nota no se detectaría.
-- **Sin codificación CIE-10** (E11): es un punto opcional que no se implementó.
+- **CIE-10 solo para la diabetes tipo 2 (E11).** Es el único código que define el paquete; la diabetes tipo 1 y otros diagnósticos se informan como «no codificado».
 
 ## Decisiones y trazabilidad
 

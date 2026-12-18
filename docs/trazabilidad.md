@@ -31,7 +31,7 @@ Cada regla de negocio (R) y criterio de aceptación (CA) del enunciado, con dón
 
 | Punto | Estado |
 |---|---|
-| Codificar el diagnóstico con CIE-10 (E11) | **No implementado** |
+| Codificar el diagnóstico con CIE-10 (E11) | Hecho: `core/icd10.py`, visible en `est01 assess` (`tests/test_icd10.py`). Solo la diabetes tipo 2, que es el único código del paquete |
 | Análisis de errores por criterio | Hecho: acierto por criterio y desacuerdos en `results/` |
 | Notas ambiguas, abreviadas o con negaciones | Hecho: 12 notas de prueba y 13 notas difíciles |
 | Funciona sin servicios pagados | **Parcial**: el modo sin clave reproduce las respuestas grabadas; no hay modelo gratuito que procese notas nuevas |

@@ -66,3 +66,13 @@ def test_record_requires_an_api_key(capsys, monkeypatch, tmp_path):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert main(["record", "--out", str(tmp_path / "r.jsonl")]) == 2
     assert "OPENAI_API_KEY" in capsys.readouterr().err
+
+
+def test_assess_prints_the_icd10_code(capsys):
+    assert main(["assess", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
+    assert "Diagnóstico (CIE-10): E11" in capsys.readouterr().out
+
+
+def test_assess_prints_not_coded_when_there_is_no_type_2_diagnosis(capsys):
+    assert main(["assess", "NOTA-003"], extractor=UnavailableExtractor("x")) == 0
+    assert "Diagnóstico (CIE-10): no codificado" in capsys.readouterr().out

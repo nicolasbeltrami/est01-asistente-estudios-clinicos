@@ -205,8 +205,7 @@ Registro: archivo JSONL de solo agregado con `timestamp`, `nota_id`, `paciente_i
 Del enunciado: entrenar con datos reales, contactar al paciente, interfaz elaborada.
 
 Por decisión del proyecto, para evaluar al final si hay tiempo:
-- Modo sin servicios pagados (modelo local vía la interfaz `Extractor`).
-- Codificación CIE-10 (E11) en la salida.
+- Modo sin servicios pagados con un modelo local (vía la interfaz `Extractor`).
 
 ## 15. Decisiones tomadas en la implementación
 
