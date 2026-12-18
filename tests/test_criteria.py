@@ -31,7 +31,13 @@ def test_age_range(age, expected):
 
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [(7.4, S.NO_CUMPLE), (7.5, S.CUMPLE), (10.0, S.CUMPLE), (10.1, S.NO_CUMPLE), (None, S.SIN_INFO)],
+    [
+        (7.4, S.NO_CUMPLE),
+        (7.5, S.CUMPLE),
+        (10.0, S.CUMPLE),
+        (10.1, S.NO_CUMPLE),
+        (None, S.SIN_INFO),
+    ],
 )
 def test_hba1c_range(value, expected):
     facts = make_facts(hba1c=MeasureFact(value=value, sentence=None if value is None else 3))

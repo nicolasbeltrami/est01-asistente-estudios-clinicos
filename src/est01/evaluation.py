@@ -167,8 +167,7 @@ def render_metrics(
             f"| {_pct(baseline.candidate_recall)} |",
             f"| Acierto por criterio (promedio) | {_pct(assistant.overall_criterion_accuracy)} "
             f"| {_pct(baseline.overall_criterion_accuracy)} |",
-            f"| Tasa de «revisar» | {_pct(assistant.review_rate)} "
-            f"| {_pct(baseline.review_rate)} |",
+            f"| Tasa de «revisar» | {_pct(assistant.review_rate)} | {_pct(baseline.review_rate)} |",
             "",
             "### Acierto por criterio",
             "",

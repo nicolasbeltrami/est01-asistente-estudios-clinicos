@@ -47,7 +47,9 @@ def test_disagreement_reports_field_expected_and_predicted():
     predictions = perfect_predictions()
     statuses = {**predictions["NOTA-028"].statuses, Criterion.INSULINA: Status.NO_CUMPLE}
     predictions["NOTA-028"] = Prediction(Outcome.CANDIDATO, statuses)
-    found = [(d.note_id, d.field, d.expected, d.predicted) for d in disagreements(predictions, LABELS)]
+    found = [
+        (d.note_id, d.field, d.expected, d.predicted) for d in disagreements(predictions, LABELS)
+    ]
     assert ("NOTA-028", "resultado", "no_candidato", "candidato") in found
     assert ("NOTA-028", "insulina", "cumple", "no_cumple") in found
 
