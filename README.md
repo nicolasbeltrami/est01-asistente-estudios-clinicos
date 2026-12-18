@@ -60,21 +60,42 @@ Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/error
 | Acierto por criterio (promedio de 7) | 100,0 % | 81,9 % |
 | Tasa de «revisar» | 20,0 % | 6,7 % |
 
-**12 notas de prueba propias** (abreviaturas, negaciones, menciones de terceros, fechas en el límite): asistente 100,0 % de acierto por criterio y 0 candidatos perdidos; regla simple 70,2 % y 3 candidatos perdidos. Estas notas y sus etiquetas fueron escritas para este proyecto (`tests/fixtures/`), por lo que **no son una validación independiente**.
+**12 notas de prueba propias** (abreviaturas, negaciones, menciones de terceros, fechas en el límite): asistente 100,0 % de acierto por criterio y 0 candidatos perdidos; regla simple 70,2 % y 3 candidatos perdidos.
+
+**13 notas difíciles propias** (doble negación, insulina suspendida, contradicciones, dos valores de HbA1c, unidades distintas, duraciones relativas):
+
+| Métrica | Asistente | Regla simple |
+|---|---|---|
+| Candidatos perdidos | **0** | 1 |
+| Recall de candidatos | 80,0 % | 60,0 % |
+| Acierto por criterio (promedio de 7) | 96,7 % | 78,0 % |
+| Tasa de «revisar» | 30,8 % | 7,7 % |
+
+Las notas de prueba y las difíciles, con sus etiquetas, fueron escritas para este proyecto (`tests/fixtures/`), por lo que **no son una validación independiente**.
 
 **Por qué esta métrica.** El error más grave según la regla R5 es dejar fuera a una persona que sí podría participar, así que la métrica principal es el número de candidatos perdidos y debe ser 0. Solo con eso, enviar todo a «revisar» parecería perfecto; por eso se reporta también la **tasa de «revisar»** (la carga para el médico), el recall y el acierto por criterio, con matriz de confusión completa.
 
-**Verificaciones automáticas** (en las 72 notas): 0 citas no literales (CA2), 0 notas con datos personales en la salida o en lo enviado al modelo (CA3), 0 avisos de más de 60 palabras (CA6). Dos corridas completas dieron resultados idénticos.
+**Verificaciones automáticas** (en las 85 notas): 0 citas no literales (CA2), 0 notas con datos personales en la salida o en lo enviado al modelo (CA3), 0 avisos de más de 60 palabras (CA6). Dos corridas completas sobre las primeras 72 notas dieron resultados idénticos.
 
 ## Errores explicados
 
-El asistente no tuvo errores en ninguno de los dos conjuntos, así que no hay fallos suyos que explicar. Los tres errores siguientes son de la regla simple y muestran qué aporta el asistente:
+En las 30 notas oficiales y en las 12 de prueba el asistente no tuvo errores. En las 13 notas difíciles tuvo tres, todos de la misma familia: datos que el modelo de hechos no puede representar. Ninguno dejó a un candidato como «no candidato».
 
-1. **NOTA-032, candidato clasificado como no candidato.** La nota dice «Test de embarazo negativo». La regla busca «embarazo» y solo descarta la palabra si «sin» o «no» aparece *antes*; aquí «negativo» viene *después*, y la marca como embarazada. El asistente entiende la frase completa y la registra como «no cumple».
-2. **NOTA-035, candidato clasificado como no candidato.** La nota dice «Participó en un estudio que terminó en enero de 2025». La regla ve «estudio» y asume participación vigente. El asistente extrae que el estudio terminó y la regla de código calcula que fue hace más de 6 meses.
-3. **NOTA-019, «revisar» clasificada como candidato.** La nota no tiene línea de medicamentos. La regla entiende «no aparece insulina» como «no usa insulina»; el asistente lo deja en «sin información» y la nota va a «revisar», que es lo que exige R5.
+1. **DIFICIL-03: no detectó una contradicción.** La nota dice «diagnosticada en 2016» y más adelante «el diagnóstico fue hace 5 meses». El asistente tomó 2016, marcó el diagnóstico como «cumple» y la nota como candidato; lo correcto era «revisar». El modelo de hechos guarda un solo diagnóstico y no puede expresar que la nota se contradice. Es el error más delicado: el sistema mostró más seguridad de la que correspondía. Mitigación posible: pedir al modelo una marca de «datos contradictorios» y mandar esa nota a «revisar».
+2. **DIFICIL-12: duración relativa.** «Diagnosticada hace 14 meses» equivale a octubre de 2025, que cumple el criterio de un año. El esquema solo acepta año y mes, y al modelo se le pide no calcular, así que el criterio quedó en «sin información» y la nota en «revisar» en vez de candidato. Falla en la dirección segura.
+3. **DIFICIL-13: duración relativa en la exclusión.** «Terminó su participación en el estudio XYZ-12 hace 2 meses» debía marcar la exclusión como cumplida y dar «no candidato». Quedó en «sin información» y «revisar». También falla en la dirección segura.
 
-Un cuarto punto sobre la comparación: la regla simple nunca responde «no aplica» para embarazo, así que su acierto por criterio en ese criterio (3,3 %) está penalizado por diseño. Para comparar con justicia conviene mirar el resultado por nota (candidatos perdidos y matriz de confusión).
+Los errores 2 y 3 son consecuencia directa de la decisión D1: el modelo extrae datos y el código calcula. La contrapartida es que el modelo nunca inventa una fecha. Los tres confirman que la decisión final debe ser de una persona: los tres casos llegan al médico con la cita literal de la nota a la vista.
+
+Un error propio de las etiquetas: en la primera versión de DIFICIL-06 etiqueté la edad de una paciente de 38 años como «cumple» (el estudio pide 40 a 75). El asistente acertó y la etiqueta estaba mal. Se corrigió la nota (44 años) para que probara lo que se quería, el embarazo posible, y el cambio quedó en el historial. Muestra que las etiquetas propias pueden contener errores.
+
+La regla simple, en cambio, falla de forma más básica; por ejemplo, en el conjunto oficial:
+
+- **NOTA-032** (candidato → no candidato): «Test de embarazo negativo». La regla solo ignora «sin» o «no» *antes* de la palabra clave; aquí «negativo» viene después y la marca como embarazada.
+- **NOTA-035** (candidato → no candidato): «Participó en un estudio que terminó en enero de 2025». La regla ve «estudio» y asume participación vigente.
+- **NOTA-019** («revisar» → candidato): no hay línea de medicamentos. La regla entiende «no aparece insulina» como «no usa insulina».
+
+Nota sobre la comparación: la regla simple nunca responde «no aplica» para embarazo, así que su acierto por criterio en ese criterio (3,3 % en las notas oficiales) está penalizado por diseño. Para comparar con justicia conviene mirar el resultado por nota (candidatos perdidos y matriz de confusión).
 
 ## Privacidad
 
@@ -86,12 +107,13 @@ Un cuarto punto sobre la comparación: la regla simple nunca responde «no aplic
 
 ## Costo
 
-Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por millón de tokens de entrada y US$ 0,50 por millón de salida. Costo promedio medido: **US$ 0,000224 por nota** (unos US$ 0,016 por las 72 notas). El modelo se puede cambiar con `EST01_MODEL`.
+Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por millón de tokens de entrada y US$ 0,50 por millón de salida. Costo promedio medido: **US$ 0,000220 por nota** (unos US$ 0,019 por las 85 notas). El modelo se puede cambiar con `EST01_MODEL`.
 
 ## Límites
 
 - **Las notas oficiales siguen una plantilla casi fija.** El 100 % del asistente en ese conjunto no permite concluir cómo se comportaría con notas reales, desordenadas o con otro formato.
-- **Las 12 notas de prueba y sus etiquetas fueron escritas para este proyecto.** Sirven para cubrir casos que el paquete no trae, no como validación independiente.
+- **Las notas de prueba y las difíciles, y sus etiquetas, fueron escritas para este proyecto.** Sirven para cubrir casos que el paquete no trae y para encontrar fallos, no como validación independiente. Las difíciles se escribieron para poner a prueba al asistente y ya se conocen sus resultados, por lo que no deben leerse como una estimación de desempeño real.
+- **El modelo de hechos tiene un solo valor por dato.** No representa contradicciones ni duraciones relativas («hace 14 meses»); esos casos terminan en «revisar» o, en el peor caso observado (DIFICIL-03), con más seguridad de la debida.
 - **La resolución de las fechas es de mes.** Cuando el límite cae exactamente en el mes del umbral (por ejemplo, un diagnóstico de diciembre de 2025), la nota queda en «revisar», porque con mes y año no se puede decidir.
 - **El criterio de embarazo depende del sexo registrado y de la edad informada en la nota.**
 - **Una evaluación con un modelo remoto no es estrictamente reproducible.** Aquí dos corridas dieron lo mismo, pero otro modelo o una versión posterior podrían cambiar resultados.

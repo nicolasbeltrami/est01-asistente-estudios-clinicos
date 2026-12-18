@@ -14,7 +14,7 @@
 | D10 | El aviso se arma con una plantilla | Garantiza ≤60 palabras y que solo aparezca el código PAC-### (CA6) |
 | D11 | Primero se elimina la frase «Datos de contacto»; luego se enmascaran correos, RUT y teléfonos | En el paquete los datos personales están en esa frase; la segunda capa cubre otros formatos |
 | D12 | Una oración con datos enmascarados nunca se cita; el criterio queda «sin información» | La privacidad (R6) prima; una cita alterada no sería literal (R3) |
-| D13 | Notas de prueba propias, separadas del dataset oficial y reportadas aparte | Cubren abreviaturas, negaciones y bordes que el dataset oficial no trae |
+| D13 | Dos conjuntos propios, separados del dataset oficial y reportados aparte: 12 notas de prueba y 13 notas difíciles | Cubren abreviaturas, negaciones, bordes y casos pensados para encontrar fallos; las notas oficiales son casi idénticas entre sí |
 | D14 | La regla simple busca palabras clave e ignora las que tienen «sin» o «no» antes, en la misma oración | Es la comparación que pide R8; sin esa negación mínima descartaría a todos los candidatos por frases como «Sin insulina» y la comparación no mostraría nada |
 | D15 | Métrica principal: candidatos perdidos (debe ser 0), luego recall, acierto por criterio y tasa de «revisar» | El peor error según R5 es descartar a un candidato; la tasa de «revisar» evita que derivar todo parezca perfecto |
 | D16 | Los datos oficiales en `data/` se conservan byte a byte (sin conversión de saltos de línea) | El paquete es la fuente de verdad y no se modifica |
