@@ -37,6 +37,9 @@ Fuente de verdad: enunciado del Problema 3 (reglas R1–R8, criterios CA1–CA7)
 | D9 | El aviso se genera con plantilla, no con el LLM | CA6 (≤60 palabras, sin datos personales) se cumple por construcción |
 | D10 | Notas de prueba propias (10–15), marcadas y separadas del dataset oficial; métricas reportadas aparte | "Suma si: prueba con notas ambiguas, abreviadas o con negaciones"; aportan errores reales para CA7 |
 | D11 | Código y tests en inglés; valores del dominio como vienen en los datos (`cumple`, `no_cumple`, `sin_info`, `no_aplica`); documentación en español | Convención del proyecto; fidelidad a las etiquetas |
+| D12 | Si solo se conoce el año, se evalúa el rango completo de meses posibles y se decide solo cuando todos dan lo mismo | Evita inventar un mes que la nota no trae |
+| D13 | Una oración con datos enmascarados nunca se cita; el criterio queda `sin_info` | La privacidad (R6) prima; una cita alterada no sería literal (R3) |
+| D14 | Segundo conjunto propio de 13 notas difíciles, separado y reportado aparte | Buscar fallos reales del asistente; las notas oficiales son casi idénticas entre sí |
 
 ## 4. Arquitectura
 
@@ -47,18 +50,21 @@ est01/
 ├─ README.md             cómo correr, resultados, límites, privacidad, costo
 ├─ docs/decisions.md     registro de decisiones
 ├─ data/                 paquete oficial, sin cambios
-├─ tests/fixtures/       notas de prueba propias (con etiqueta)
+├─ tests/fixtures/       notas de prueba y notas difíciles propias (con etiqueta)
 ├─ results/              métricas y errores generados por la evaluación
 └─ src/est01/
+   ├─ config.py          fecha de referencia, modelo por defecto, precios
+   ├─ domain.py          estados, resultados y criterios
    ├─ data.py            carga CSV → modelos tipados
    ├─ privacy.py         oculta datos personales
    ├─ sentences.py       nota → oraciones numeradas
    ├─ extraction/
    │   ├─ facts.py       modelo de hechos
    │   ├─ base.py        interfaz Extractor
-   │   └─ openai.py      implementación OpenAI
+   │   └─ openai_extractor.py  implementación OpenAI
    ├─ criteria.py        hechos → estado por criterio + cita
    ├─ decision.py        estados → resultado
+   ├─ pipeline.py        evaluación completa de una nota
    ├─ notice.py          aviso al médico
    ├─ response_log.py    registro de respuestas del médico (JSONL)
    ├─ baseline.py        regla simple de palabras clave
@@ -136,7 +142,7 @@ En este orden:
 
 ## 10. Evaluación (R8, CA1, CA2, CA7)
 
-Sistemas comparados: **asistente (OpenAI)** vs **regla simple**. Conjuntos: **30 notas etiquetadas** (métrica oficial) y **notas de prueba propias** (reportadas aparte).
+Sistemas comparados: **asistente (OpenAI)** vs **regla simple**. Conjuntos: **30 notas etiquetadas** (métrica oficial), **12 notas de prueba propias** y **13 notas difíciles propias** (reportadas aparte).
 
 Métricas, en orden de importancia:
 1. **Candidatos perdidos** (etiqueta `candidato` → salida `no_candidato`): debe ser 0 (CA1; error más grave según R5).
@@ -193,7 +199,7 @@ Registro: archivo JSONL de solo agregado con `timestamp`, `nota_id`, `paciente_i
 
 ## 13. Notas de prueba propias
 
-`tests/fixtures/notas_prueba.csv` con 10–15 notas escritas para el proyecto, marcadas como propias, con resultado y criterios esperados. Cubren: abreviaturas ("DM2", "HbA1c: 8.4"), negaciones ("s/insulina", "no ha participado"), menciones de terceros ("su madre usa insulina"), meses límite y datos faltantes. No se mezclan con la métrica oficial.
+`tests/fixtures/notas_prueba.csv` (12 notas) y `tests/fixtures/notas_dificiles.csv` (13 notas), escritas para el proyecto, marcadas como propias, con resultado y criterios esperados. Cubren: abreviaturas ("DM2", "HbA1c: 8.4"), negaciones ("s/insulina", "no ha participado"), menciones de terceros ("su madre usa insulina"), meses límite y datos faltantes. No se mezclan con la métrica oficial.
 
 ## 14. Fuera de alcance
 
@@ -203,7 +209,9 @@ Por decisión del proyecto, para evaluar al final si hay tiempo:
 - Modo sin servicios pagados (modelo local vía la interfaz `Extractor`).
 - Codificación CIE-10 (E11) en la salida.
 
-## 15. Pendientes para el plan
+## 15. Decisiones tomadas en la implementación
 
-- Elegir el modelo de OpenAI e investigar su precio vigente y soporte de salida estructurada.
-- Copiar el paquete oficial a `data/` sin cambios.
+- Modelo: `gpt-6-luna` (precio oficial al 2026-12-17: US$ 0,10 / 0,50 por millón de tokens de entrada / salida), configurable con `EST01_MODEL`.
+- Datos copiados a `data/` sin cambios (byte a byte).
+- La regla simple ignora palabras clave precedidas por «sin» o «no» en la misma oración (§10).
+- Limitación conocida y aceptada: el modelo de hechos guarda un valor por dato; no representa contradicciones ni duraciones relativas. Se documenta en el README.
