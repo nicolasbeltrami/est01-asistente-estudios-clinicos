@@ -18,12 +18,15 @@ from est01.evaluation.metrics import (
     run_checks,
 )
 from est01.extraction.base import Extractor
+from est01.extraction.factory import SOURCES, select_extractor
 from est01.extraction.openai_extractor import build_extractor
+from est01.extraction.recorded import CapturingExtractor
 from est01.infra.data import (
     HARD_LABELS,
     HARD_NOTES,
     OFFICIAL_LABELS,
     OFFICIAL_NOTES,
+    RECORDINGS,
     RESPONSE_LOG,
     RESULTS_DIR,
     TEST_LABELS,
@@ -33,6 +36,10 @@ from est01.infra.data import (
 )
 from est01.infra.response_log import ACTIONS, append_response
 
+SOURCE_HELP = (
+    "auto: modelo en vivo si hay OPENAI_API_KEY, si no las respuestas grabadas; "
+    "openai: solo en vivo; recorded: solo las respuestas grabadas."
+)
 NOTE_SETS = {"oficial": OFFICIAL_NOTES, "prueba": TEST_NOTES, "dificil": HARD_NOTES}
 
 
@@ -44,8 +51,14 @@ def _parser() -> argparse.ArgumentParser:
     assess_cmd = commands.add_parser("assess", help="Evalúa una nota y muestra la evidencia.")
     assess_cmd.add_argument("note_id")
     assess_cmd.add_argument("--set", choices=sorted(NOTE_SETS), default="oficial")
+    assess_cmd.add_argument("--source", choices=SOURCES, default="auto", help=SOURCE_HELP)
     evaluate_cmd = commands.add_parser("evaluate", help="Evalúa todo y escribe los reportes.")
     evaluate_cmd.add_argument("--out", type=Path, default=RESULTS_DIR)
+    evaluate_cmd.add_argument("--source", choices=SOURCES, default="auto", help=SOURCE_HELP)
+    record_cmd = commands.add_parser(
+        "record", help="Graba las respuestas reales del modelo para reproducirlas sin clave."
+    )
+    record_cmd.add_argument("--out", type=Path, default=RECORDINGS)
     log_cmd = commands.add_parser("log", help="Registra la respuesta del médico a un aviso.")
     log_cmd.add_argument("note_id")
     log_cmd.add_argument("action", choices=ACTIONS)
@@ -63,16 +76,17 @@ def _print_assessment(assessment: Assessment) -> None:
     print(f"Aviso al médico: {assessment.notice or '—'}")
 
 
-def _assess(note_id: str, note_set: str, extractor: Extractor) -> int:
+def _assess(note_id: str, note_set: str, extractor: Extractor, source: str) -> int:
     notes = load_notes(NOTE_SETS[note_set])
     if note_id not in notes:
         print(f"No existe la nota {note_id} en el conjunto {note_set}.", file=sys.stderr)
         return 2
     _print_assessment(assess(notes[note_id], extractor))
+    print(f"Fuente de extracción: {source}")
     return 0
 
 
-def _evaluate(out_dir: Path, extractor: Extractor, model: str) -> int:
+def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> int:
     official_notes, official_labels = load_notes(OFFICIAL_NOTES), load_labels(OFFICIAL_LABELS)
     test_notes, test_labels = load_notes(TEST_NOTES), load_labels(TEST_LABELS)
     hard_notes, hard_labels = load_notes(HARD_NOTES), load_labels(HARD_LABELS)
@@ -98,15 +112,36 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str) -> int:
     cost = cost_per_note_usd(assessments.values(), model)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "metrics.md").write_text(
-        render_metrics(metric_sections, checks, cost, model), encoding="utf-8"
+        render_metrics(metric_sections, checks, cost, model, source), encoding="utf-8"
     )
     (out_dir / "errors.md").write_text(render_errors(error_sections, checks), encoding="utf-8")
 
     official = metric_sections[0][1]
+    print(f"Fuente de extracción: {source}")
     print(f"Candidatos perdidos (oficial): {official.lost_candidates}")
     print(f"Verificaciones: {'OK' if checks.passed else 'FALLAN'}")
     print(f"Reportes en {out_dir}")
     return 0 if checks.passed and official.lost_candidates == 0 else 1
+
+
+def _record(out: Path, env: dict[str, str]) -> int:
+    model = env.get("EST01_MODEL", DEFAULT_MODEL)
+    if not env.get("OPENAI_API_KEY"):
+        print("Para grabar hace falta OPENAI_API_KEY (llamadas reales al modelo).", file=sys.stderr)
+        return 2
+    notes = {**load_notes(OFFICIAL_NOTES), **load_notes(TEST_NOTES), **load_notes(HARD_NOTES)}
+    capture = CapturingExtractor(build_extractor(env), model)
+    assessments = assess_all(notes, capture)
+    failed = [a.note_id for a in assessments.values() if a.error]
+    if failed:
+        print(
+            f"No se grabó nada: fallaron {len(failed)} notas ({', '.join(failed[:5])}…).",
+            file=sys.stderr,
+        )
+        return 1
+    capture.save(out)
+    print(f"Grabadas {capture.count} respuestas de {model} en {out}")
+    return 0
 
 
 def _log(note_id: str, action: str, path: Path) -> int:
@@ -130,7 +165,13 @@ def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> i
     args = _parser().parse_args(argv)
     if args.command == "log":
         return _log(args.note_id, args.action, args.path)
-    extractor = extractor or build_extractor()
+    if args.command == "record":
+        return _record(args.out, dict(os.environ))
+    env = dict(os.environ)
+    if extractor is None:
+        extractor, source = select_extractor(args.source, env, RECORDINGS)
+    else:
+        source = "extractor inyectado (pruebas)"
     if args.command == "assess":
-        return _assess(args.note_id, args.set, extractor)
-    return _evaluate(args.out, extractor, os.environ.get("EST01_MODEL", DEFAULT_MODEL))
+        return _assess(args.note_id, args.set, extractor, source)
+    return _evaluate(args.out, extractor, env.get("EST01_MODEL", DEFAULT_MODEL), source)

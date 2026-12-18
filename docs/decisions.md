@@ -22,3 +22,7 @@
 | D18 | Las reglas de dependencia entre capas se verifican con un test | Evita que la arquitectura se degrade sin que nadie lo note |
 | D19 | Sin framework de orquestación (por ejemplo LangChain); SDK de OpenAI + pydantic | El flujo es una sola llamada estructurada; un framework añadiría complejidad sin ventaja |
 | D20 | La evaluación corre las notas en paralelo (8 llamadas simultáneas) | La espera es de red; baja de ~5 minutos a ~40 segundos sin cambiar los resultados |
+| D21 | Modo grabado: las respuestas reales del modelo se guardan en `recordings/` y se reproducen cuando no hay clave | R8 acepta un modelo simulado; así cualquiera reproduce los resultados sin cuenta ni costo |
+| D22 | El modo grabado siempre se anuncia («no es una llamada en vivo») y una nota sin grabación va a «revisar» | Coherente con D5: nunca un respaldo silencioso; ante la duda, revisar |
+| D23 | Las grabaciones se identifican por un hash del texto ya redactado y solo contienen hechos y conteo de tokens | No guardan texto de las notas ni datos personales |
+

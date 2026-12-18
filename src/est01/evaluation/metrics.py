@@ -152,8 +152,12 @@ def render_metrics(
     checks: Checks,
     cost: float | None,
     model: str,
+    source: str = "",
 ) -> str:
-    lines = ["# Resultados de la evaluación", "", f"Modelo: `{model}` · Referencia: 2026-12-16", ""]
+    lines = ["# Resultados de la evaluación", "", f"Modelo: `{model}` · Referencia: 2026-12-16"]
+    if source:
+        lines.append(f"Fuente de extracción: {source}")
+    lines.append("")
     for title, assistant, baseline in sections:
         lines += [
             f"## {title} ({assistant.notes})",

@@ -4,21 +4,42 @@ Asistente que lee una nota clínica, la compara con los criterios del estudio fi
 
 ## Cómo ejecutar
 
-Requisitos: [uv](https://docs.astral.sh/uv/) y una clave de OpenAI para la extracción.
+Requisito: [uv](https://docs.astral.sh/uv/). Después de clonar el repositorio:
 
 ```bash
 uv sync
-cp .env.example .env              # completar OPENAI_API_KEY
-uv run --env-file .env est01 assess NOTA-028        # una nota, con su evidencia
-uv run --env-file .env est01 evaluate               # evaluación completa → results/ (~40 s)
-uv run est01 log NOTA-010 visto                     # registra la respuesta del médico
-uv run pytest                                       # pruebas (las «live» se omiten sin clave)
 ```
 
-- Las notas de prueba propias se evalúan con `assess PRUEBA-01 --set prueba`.
+### Sin clave de API (respuestas grabadas)
+
+No necesitas cuenta ni clave. El repositorio incluye las **respuestas reales** que dio el modelo a las 85 notas (`recordings/respuestas_modelo.jsonl`) y el sistema las reproduce. Es el modo simulado que acepta R8: los resultados son exactamente los de `results/`, pero **no es una llamada en vivo**; la salida lo indica siempre en la línea «Fuente de extracción».
+
+```bash
+uv run est01 assess NOTA-028           # una nota, con su evidencia
+uv run est01 evaluate                  # evaluación completa → results/ (segundos)
+uv run est01 log NOTA-010 visto        # registra la respuesta del médico
+uv run pytest                          # pruebas (las «live» se omiten sin clave)
+```
+
+Una nota que no esté entre las 85 grabadas no tiene respuesta de modelo, así que queda en «revisar» con el motivo. Para evaluar notas nuevas hace falta la clave.
+
+### Con clave de API (modelo en vivo)
+
+1. Crea una clave en [platform.openai.com](https://platform.openai.com/api-keys) (requiere saldo prepago; una evaluación completa cuesta unos US$ 0,02).
+2. Copia el archivo de ejemplo y completa la clave: `cp .env.example .env`.
+3. Ejecuta los mismos comandos agregando `--env-file .env` a `uv run`:
+
+```bash
+uv run --env-file .env est01 assess NOTA-028
+uv run --env-file .env est01 evaluate        # ~40 s: 85 llamadas, 8 a la vez
+uv run --env-file .env pytest -m live        # CA4 y CA5 contra la API real
+```
+
+- Con clave, el modo por defecto (`--source auto`) usa el modelo en vivo. `--source recorded` fuerza las respuestas grabadas y `--source openai` fuerza el modelo en vivo.
 - Si ya tienes `OPENAI_API_KEY` exportada en tu terminal, esa variable tiene prioridad sobre el `.env`.
-- Sin clave el sistema funciona igual, pero toda nota queda en «revisar» y se informa el motivo.
-- `uv run --env-file .env pytest -m live` ejecuta los casos CA4 y CA5 contra la API real.
+- Las notas de prueba propias se evalúan con `assess PRUEBA-01 --set prueba` y las difíciles con `--set dificil`.
+- `uv run --env-file .env est01 record` vuelve a grabar las respuestas del modelo (sobrescribe `recordings/`).
+- Los resultados con el modelo en vivo pueden diferir un poco de los guardados: el modelo no es determinista (ver «Límites»).
 
 ## Cómo funciona
 
@@ -104,7 +125,7 @@ flowchart LR
 
 ## Resultados
 
-Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/errors.md`](results/errors.md). Modelo `gpt-6-luna`, fecha de referencia 16-12-2026. La comparación es contra una regla simple de palabras clave (ver [Decisiones](docs/decisions.md), D14).
+Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/errors.md`](results/errors.md). Modelo `gpt-6-luna`, fecha de referencia 16-12-2026. Estos resultados salen de las respuestas grabadas del modelo y se reproducen sin clave con `est01 evaluate`; un test comprueba que `results/` se regenera idéntico. La comparación es contra una regla simple de palabras clave (ver [Decisiones](docs/decisions.md), D14).
 
 **30 notas etiquetadas del paquete oficial**
 
@@ -123,14 +144,14 @@ Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/error
 |---|---|---|
 | Candidatos perdidos | **0** | 1 |
 | Recall de candidatos | 80,0 % | 60,0 % |
-| Acierto por criterio (promedio de 7) | 95,6 % | 78,0 % |
-| Tasa de «revisar» | 23,1 % | 7,7 % |
+| Acierto por criterio (promedio de 7) | 96,7 % | 78,0 % |
+| Tasa de «revisar» | 30,8 % | 7,7 % |
 
 Las notas de prueba y las difíciles, con sus etiquetas, fueron escritas para este proyecto (`tests/fixtures/`), por lo que **no son una validación independiente**.
 
 **Por qué esta métrica.** El error más grave según la regla R5 es dejar fuera a una persona que sí podría participar, así que la métrica principal es el número de candidatos perdidos y debe ser 0. Solo con eso, enviar todo a «revisar» parecería perfecto; por eso se reporta también la **tasa de «revisar»** (la carga para el médico), el recall y el acierto por criterio, con matriz de confusión completa.
 
-**Verificaciones automáticas** (en las 85 notas): 0 citas no literales (CA2), 0 notas con datos personales en la salida o en lo enviado al modelo (CA3), 0 avisos de más de 60 palabras (CA6). Dos corridas completas sobre las primeras 72 notas dieron resultados idénticos; en las 13 notas difíciles hubo una diferencia entre corridas (ver «Errores explicados»). Los números de esta sección corresponden a la última corrida, guardada en `results/`.
+**Verificaciones automáticas** (en las 85 notas): 0 citas no literales (CA2), 0 notas con datos personales en la salida o en lo enviado al modelo (CA3), 0 avisos de más de 60 palabras (CA6). Dos corridas completas en vivo sobre las primeras 72 notas dieron resultados idénticos; en las 13 notas difíciles hubo diferencias entre corridas (ver «Errores explicados»).
 
 ## Errores explicados
 
@@ -142,7 +163,7 @@ En las 30 notas oficiales y en las 12 de prueba el asistente no tuvo errores. En
 
 Los errores 2 y 3 son consecuencia directa de la decisión D1: el modelo extrae datos y el código calcula. La contrapartida es que el modelo nunca inventa una fecha. Los tres confirman que la decisión final debe ser de una persona: los tres casos llegan al médico con la cita literal de la nota a la vista.
 
-**Error no reproducible (DIFICIL-05).** La nota trae «HbA1c 64 mmol/mol», una unidad distinta de la del estudio (%). Lo correcto es «sin información» y «revisar», y en la mayoría de las ejecuciones fue así. En una corrida completa el modelo tomó 64 como si fuera un porcentaje, marcó el criterio como «no cumple» y la nota como «no candidato», cuando 64 mmol/mol equivale a unos 8,0 %, que está dentro del rango. Es un error en la dirección insegura: una persona que podría ser candidata habría quedado descartada. Al repetir la misma nota tres veces el resultado volvió a ser el correcto, lo que muestra que la salida del modelo no es determinista y que una sola corrida no basta para estimar su comportamiento.
+**Error intermitente (DIFICIL-05).** La nota trae «HbA1c 64 mmol/mol», una unidad distinta de la del estudio (%). Lo correcto es «sin información» y «revisar». A veces el modelo toma 64 como si fuera un porcentaje, marca el criterio como «no cumple» y la nota como «no candidato», cuando 64 mmol/mol equivale a unos 8,0 %, que está dentro del rango. Es un error en la dirección insegura: una persona que podría ser candidata queda descartada. Repetí esa nota 20 veces contra el modelo en vivo: **19 respuestas correctas y 1 incorrecta (5 %)**. La respuesta guardada en `recordings/` es una de las correctas, así que este error no aparece en `results/`, pero sí apareció en una corrida de evaluación completa anterior. Muestra que la salida del modelo no es determinista y que una sola corrida no basta para estimar su comportamiento.
 
 Un error propio de las etiquetas: en la primera versión de DIFICIL-06 etiqueté la edad de una paciente de 38 años como «cumple» (el estudio pide 40 a 75). El asistente acertó y la etiqueta estaba mal. Se corrigió la nota (44 años) para que probara lo que se quería, el embarazo posible, y el cambio quedó en el historial. Muestra que las etiquetas propias pueden contener errores.
 
@@ -173,9 +194,12 @@ Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por mill
 - **El modelo de hechos tiene un solo valor por dato.** No representa contradicciones ni duraciones relativas («hace 14 meses»); esos casos terminan en «revisar» o, en el peor caso observado (DIFICIL-03), con más seguridad de la debida.
 - **La resolución de las fechas es de mes.** Cuando el límite cae exactamente en el mes del umbral (por ejemplo, un diagnóstico de diciembre de 2025), la nota queda en «revisar», porque con mes y año no se puede decidir.
 - **El criterio de embarazo depende del sexo registrado y de la edad informada en la nota.**
-- **Una evaluación con un modelo remoto no es estrictamente reproducible.** Sobre las 72 notas oficiales y de prueba dos corridas dieron lo mismo, pero en las notas difíciles una corrida difirió de otra (DIFICIL-05), y otro modelo o una versión posterior podrían cambiar los resultados.
-- No se contempla el modo sin servicios pagados (modelo local). La interfaz `Extractor` permitiría agregarlo.
+- **Una evaluación con un modelo en vivo no es estrictamente reproducible.** Por eso el repositorio incluye las respuestas grabadas: con ellas los resultados son exactos. En vivo, sobre las 72 notas oficiales y de prueba dos corridas dieron lo mismo, pero DIFICIL-05 falló en 1 de 20 repeticiones, y otro modelo o una versión posterior podrían cambiar los resultados.
+- **Sin servicios pagados, solo con respuestas grabadas.** El modo sin clave reproduce las respuestas ya obtenidas; no ejecuta un modelo gratuito sobre notas nuevas. Un modelo local no está implementado, aunque la interfaz `Extractor` permitiría agregarlo.
+- **Los datos personales se eliminan por su ubicación y formato.** Se quita la frase «Datos de contacto» y se enmascaran correos, RUT y teléfonos. Un nombre escrito en otra parte de la nota no se detectaría.
+- **Sin codificación CIE-10** (E11): es un punto opcional que no se implementó.
 
-## Decisiones
+## Decisiones y trazabilidad
 
-Ver [docs/decisions.md](docs/decisions.md).
+- [docs/decisions.md](docs/decisions.md): decisiones de diseño y su motivo.
+- [docs/trazabilidad.md](docs/trazabilidad.md): cada regla de negocio y criterio de aceptación del enunciado, con dónde se cumple y cómo se comprueba.

@@ -1,6 +1,7 @@
 # Resultados de la evaluación
 
 Modelo: `gpt-6-luna` · Referencia: 2026-12-16
+Fuente de extracción: respuestas grabadas de gpt-6-luna (no es una llamada en vivo)
 
 ## Notas etiquetadas oficiales (30)
 
@@ -122,4 +123,4 @@ Modelo: `gpt-6-luna` · Referencia: 2026-12-16
 
 ## Costo
 
-- Costo promedio por nota: US$ 0,000222
+- Costo promedio por nota: US$ 0,000218
