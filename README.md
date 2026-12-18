@@ -15,11 +15,14 @@ uv sync
 No necesitas cuenta ni clave. El repositorio incluye las **respuestas reales** que dio el modelo a las 85 notas (`recordings/respuestas_modelo.jsonl`) y el sistema las reproduce. Es el modo simulado que acepta R8: los resultados son exactamente los de `results/`, pero **no es una llamada en vivo**; la salida lo indica siempre en la línea «Fuente de extracción».
 
 ```bash
-uv run est01 assess NOTA-028           # una nota, con su evidencia
-uv run est01 evaluate                  # evaluación completa → results/ (segundos)
-uv run est01 log NOTA-010 visto        # registra la respuesta del médico
-uv run pytest                          # pruebas (las que usan la API real se omiten)
+uv run est01 analizar-nota NOTA-028            # una nota, con su evidencia
+uv run est01 evaluar-asistente                 # evaluación completa → results/ (segundos)
+uv run est01 registrar-respuesta NOTA-010 visto  # registra qué hizo el médico con el aviso
+uv run pytest                                  # pruebas (las que usan la API real se omiten)
 ```
+
+Sin un `.env` con clave, estos comandos usan solas las respuestas grabadas. Si tienes una clave configurada y quieres usar las grabadas igual, agrega `--grabadas`.
+
 
 Una nota que no esté entre las 85 grabadas no tiene respuesta de modelo, así que queda en «revisar» con el motivo. Para evaluar notas nuevas hace falta la clave.
 
@@ -30,8 +33,8 @@ Una nota que no esté entre las 85 grabadas no tiene respuesta de modelo, así q
 3. Ejecuta los mismos comandos. El programa lee el `.env` solo, sin opciones extra:
 
 ```bash
-uv run est01 assess NOTA-028          # con clave en .env usa el modelo en vivo
-uv run est01 evaluate                 # ~40 s: 85 llamadas, 8 a la vez
+uv run est01 analizar-nota NOTA-028          # con clave en .env usa el modelo en vivo
+uv run est01 evaluar-asistente                 # ~40 s: 85 llamadas, 8 a la vez
 uv run pytest -m live                 # CA4 y CA5 contra la API real
 ```
 
@@ -39,16 +42,16 @@ Qué fuente se usa:
 
 | Comando | Fuente |
 |---|---|
-| `est01 assess NOTA-028` | Modelo en vivo si hay clave (en `.env` o en el entorno); si no, respuestas grabadas |
-| `est01 assess NOTA-028 --openai` | Fuerza el modelo en vivo (sin clave, la nota queda en «revisar» con el motivo) |
-| `est01 assess NOTA-028 --recorded` | Fuerza las respuestas grabadas, aunque haya clave |
+| `est01 analizar-nota NOTA-028` | Modelo en vivo si hay clave (en `.env` o en el entorno); si no, respuestas grabadas |
+| `est01 analizar-nota NOTA-028 --openai` | Fuerza el modelo en vivo (sin clave, la nota queda en «revisar» con el motivo) |
+| `est01 analizar-nota NOTA-028 --grabadas` | Fuerza las respuestas grabadas, aunque haya clave |
 
-Las mismas opciones valen para `evaluate`. La salida siempre termina con la línea «Fuente de extracción».
+Las mismas opciones valen para `evaluar-asistente`. La salida siempre termina con la línea «Fuente de extracción».
 
-- `evaluate` escribe en `results/`. Con clave usa el modelo en vivo, por lo que los números pueden variar un poco respecto de los guardados; para regenerar exactamente los guardados usa `est01 evaluate --recorded`.
+- `evaluar-asistente` escribe en `results/`. Con clave usa el modelo en vivo, por lo que los números pueden variar un poco respecto de los guardados; para regenerar exactamente los guardados usa `est01 evaluar-asistente --grabadas`.
 - Si `OPENAI_API_KEY` ya está definida en tu terminal, esa variable tiene prioridad sobre el `.env`; si es distinta, el programa avisa.
-- Las notas de prueba propias se evalúan con `assess PRUEBA-01 --set prueba` y las difíciles con `--set dificil`.
-- `uv run est01 record` vuelve a grabar las respuestas del modelo (sobrescribe `recordings/`).
+- Las notas de prueba propias se evalúan con `analizar-nota PRUEBA-01 --conjunto prueba` y las difíciles con `--conjunto dificil`.
+- `uv run est01 grabar-respuestas` vuelve a grabar las respuestas del modelo (sobrescribe `recordings/`).
 - Los resultados con el modelo en vivo pueden diferir un poco de los guardados: el modelo no es determinista (ver «Límites»).
 
 ## Cómo funciona
@@ -61,7 +64,7 @@ Las mismas opciones valen para `evaluate`. La salida siempre termina con la lín
 6. **Decisión**: `no_candidato` si alguna inclusión no se cumple o alguna exclusión se cumple; si no, `revisar` si falta información; si no, `candidato`.
 7. **Aviso**: para `candidato` y `revisar` se genera, con una plantilla, un aviso de máximo 60 palabras que usa solo el código `PAC-###`.
 
-Ejemplo real (`est01 assess NOTA-028`):
+Ejemplo real (`est01 analizar-nota NOTA-028`):
 
 ```
 NOTA-028 · PAC-328 · resultado: no_candidato
@@ -87,7 +90,7 @@ El sistema se organiza en capas con **puertos y adaptadores**. La idea central: 
 
 ```mermaid
 flowchart TD
-    CLI["cli.py<br/>comandos: assess · evaluate · log"]
+    CLI["cli.py<br/>comandos: analizar-nota · evaluar-asistente · registrar-respuesta · grabar-respuestas"]
     APP["app/pipeline.py<br/>une los pasos para una nota"]
     EVAL["evaluation/<br/>métricas · regla simple · reportes"]
     INFRA["infra/<br/>lee CSV · registro de respuestas"]
@@ -138,7 +141,7 @@ flowchart LR
 
 ## Resultados
 
-Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/errors.md`](results/errors.md). Modelo `gpt-6-luna`, fecha de referencia 16-12-2026. Estos resultados salen de las respuestas grabadas del modelo y se reproducen sin clave con `est01 evaluate`; un test comprueba que `results/` se regenera idéntico. La comparación es contra una regla simple de palabras clave (ver [Decisiones](docs/decisions.md), D14).
+Detalle completo en [`results/metrics.md`](results/metrics.md) y [`results/errors.md`](results/errors.md). Modelo `gpt-6-luna`, fecha de referencia 16-12-2026. Estos resultados salen de las respuestas grabadas del modelo y se reproducen sin clave con `est01 evaluar-asistente`; un test comprueba que `results/` se regenera idéntico. La comparación es contra una regla simple de palabras clave (ver [Decisiones](docs/decisions.md), D14).
 
 **30 notas etiquetadas del paquete oficial**
 
