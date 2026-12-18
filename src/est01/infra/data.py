@@ -10,6 +10,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"
 RESULTS_DIR = PROJECT_ROOT / "results"
 RESPONSE_LOG = PROJECT_ROOT / "registro" / "respuestas_medico.jsonl"  # gitignored
+RECORDINGS = PROJECT_ROOT / "recordings" / "respuestas_modelo.jsonl"
 
 OFFICIAL_NOTES = DATA_DIR / "notas_clinicas.csv"
 OFFICIAL_LABELS = DATA_DIR / "etiquetas.csv"

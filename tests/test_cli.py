@@ -7,7 +7,7 @@ from est01.infra.response_log import read_responses
 
 def test_assess_without_key_sends_note_to_review(capsys, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert main(["assess", "NOTA-028"]) == 0
+    assert main(["assess", "NOTA-028", "--source", "openai"]) == 0
     output = capsys.readouterr().out
     assert "NOTA-028 · PAC-328 · resultado: revisar" in output
     assert "OPENAI_API_KEY no configurada" in output
@@ -51,3 +51,18 @@ def test_evaluate_writes_reports(tmp_path):
     assert code == 0  # everything goes to review: no lost candidates, checks pass
     assert "Candidatos perdidos" in (tmp_path / "metrics.md").read_text(encoding="utf-8")
     assert "Errores de extracción" in (tmp_path / "errors.md").read_text(encoding="utf-8")
+
+
+def test_assess_without_key_uses_recorded_responses_and_says_so(capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert main(["assess", "NOTA-028"]) == 0
+    output = capsys.readouterr().out
+    assert "resultado: no_candidato" in output
+    assert "respuestas grabadas" in output
+    assert "no es una llamada en vivo" in output
+
+
+def test_record_requires_an_api_key(capsys, monkeypatch, tmp_path):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert main(["record", "--out", str(tmp_path / "r.jsonl")]) == 2
+    assert "OPENAI_API_KEY" in capsys.readouterr().err
