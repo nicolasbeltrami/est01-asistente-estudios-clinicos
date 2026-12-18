@@ -73,6 +73,7 @@ def _print_assessment(assessment: Assessment) -> None:
     for criterion, result in assessment.results.items():
         quote = f'"{result.quote}"' if result.quote else "—"
         print(f"  {criterion:<13} {result.status:<10} {quote}")
+    print(f"Diagnóstico (CIE-10): {assessment.diagnosis_code or 'no codificado'}")
     print(f"Aviso al médico: {assessment.notice or '—'}")
 
 

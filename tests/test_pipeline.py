@@ -63,3 +63,8 @@ def test_candidate_gets_a_notice_with_patient_code_only():
     assessment = assess(NOTES["NOTA-003"], RecordingExtractor(make_facts()))
     assert assessment.outcome is Outcome.CANDIDATO
     assert assessment.notice.startswith("EST-01 · PAC-303 podría ser candidato.")
+
+
+def test_assessment_carries_the_icd10_code_of_the_diagnosis():
+    assert assess(NOTES["NOTA-003"], RecordingExtractor(make_facts())).diagnosis_code == "E11"
+    assert assess(NOTES["NOTA-003"], RecordingExtractor(Facts.empty())).diagnosis_code is None
