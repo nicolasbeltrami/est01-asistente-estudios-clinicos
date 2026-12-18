@@ -1,7 +1,6 @@
 """Shared test builders."""
 
-from est01.extraction.base import Extraction, Usage
-from est01.extraction.facts import (
+from est01.core.facts import (
     AgeFact,
     DiabetesFact,
     Facts,
@@ -10,6 +9,7 @@ from est01.extraction.facts import (
     PregnancyFact,
     StudyFact,
 )
+from est01.extraction.base import Extraction, Usage
 
 SENTENCES = [f"Oración {index}." for index in range(8)]
 MALE = 1

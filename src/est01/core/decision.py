@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from est01.domain import EXCLUSIONS, INCLUSIONS, Criterion, Outcome, Status
+from est01.core.domain import EXCLUSIONS, INCLUSIONS, Criterion, Outcome, Status
 
 
 def decide(statuses: Mapping[Criterion, Status]) -> Outcome:

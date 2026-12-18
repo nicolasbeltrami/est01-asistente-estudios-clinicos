@@ -4,9 +4,9 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 
-from est01.domain import Criterion, Outcome, Status
+from est01.core.domain import Criterion, Outcome, Status
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = PROJECT_ROOT / "data"
 FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"
 RESULTS_DIR = PROJECT_ROOT / "results"

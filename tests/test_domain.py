@@ -1,4 +1,4 @@
-from est01.domain import EXCLUSIONS, INCLUSIONS, Criterion, Outcome, Status
+from est01.core.domain import EXCLUSIONS, INCLUSIONS, Criterion, Outcome, Status
 
 
 def test_criteria_are_split_into_inclusions_and_exclusions():

@@ -8,6 +8,7 @@ from openai import OpenAI, OpenAIError
 from pydantic import ValidationError
 
 from est01.config import DEFAULT_MODEL
+from est01.core.facts import Facts
 from est01.extraction.base import (
     Extraction,
     ExtractionError,
@@ -16,7 +17,6 @@ from est01.extraction.base import (
     Usage,
     format_sentences,
 )
-from est01.extraction.facts import Facts
 
 SYSTEM_PROMPT = """\
 Eres un extractor de datos de notas clínicas en español. Recibes oraciones numeradas como [i].

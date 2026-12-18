@@ -1,9 +1,9 @@
 import pytest
 from factories import FEMALE, MALE, SENTENCES, make_facts
 
-from est01.criteria import evaluate
-from est01.domain import Criterion, Status
-from est01.extraction.facts import (
+from est01.core.criteria import evaluate
+from est01.core.domain import Criterion, Status
+from est01.core.facts import (
     AgeFact,
     DiabetesFact,
     InsulinFact,

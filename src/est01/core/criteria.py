@@ -1,9 +1,9 @@
 """EST-01 rules applied to extracted facts (R1, R2, R5). Pure code, no model calls."""
 
 from est01.config import REFERENCE_MONTH, REFERENCE_YEAR
-from est01.domain import Criterion, CriterionResult, Status
-from est01.extraction.facts import Facts
-from est01.privacy import MARKERS
+from est01.core.domain import Criterion, CriterionResult, Status
+from est01.core.facts import Facts
+from est01.core.privacy import MARKERS
 
 MALE = 1
 AGE_RANGE = (40, 75)

@@ -1,7 +1,7 @@
 import pytest
 
+from est01.core.facts import Facts
 from est01.extraction.base import ExtractionError, UnavailableExtractor, format_sentences
-from est01.extraction.facts import Facts
 
 
 def test_empty_facts_have_no_values():

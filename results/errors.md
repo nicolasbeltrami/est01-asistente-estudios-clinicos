@@ -107,8 +107,6 @@ Sin desacuerdos.
 |---|---|---|---|
 | DIFICIL-03 | resultado | revisar | candidato |
 | DIFICIL-03 | diagnostico | sin_info | cumple |
-| DIFICIL-05 | resultado | revisar | no_candidato |
-| DIFICIL-05 | hba1c | sin_info | no_cumple |
 | DIFICIL-12 | resultado | candidato | revisar |
 | DIFICIL-12 | diagnostico | cumple | sin_info |
 | DIFICIL-13 | resultado | no_candidato | revisar |

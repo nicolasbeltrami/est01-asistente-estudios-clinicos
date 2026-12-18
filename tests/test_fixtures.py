@@ -1,8 +1,15 @@
 import pytest
 
-from est01.data import HARD_LABELS, HARD_NOTES, TEST_LABELS, TEST_NOTES, load_labels, load_notes
-from est01.decision import decide
-from est01.privacy import find_pii, redact
+from est01.core.decision import decide
+from est01.core.privacy import find_pii, redact
+from est01.infra.data import (
+    HARD_LABELS,
+    HARD_NOTES,
+    TEST_LABELS,
+    TEST_NOTES,
+    load_labels,
+    load_notes,
+)
 
 NOTES = load_notes(TEST_NOTES)
 LABELS = load_labels(TEST_LABELS)

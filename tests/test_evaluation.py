@@ -3,9 +3,9 @@ from dataclasses import replace
 import pytest
 from factories import RecordingExtractor, make_facts
 
-from est01.data import load_labels, load_notes
-from est01.domain import Criterion, CriterionResult, Outcome, Status
-from est01.evaluation import (
+from est01.app.pipeline import assess
+from est01.core.domain import Criterion, CriterionResult, Outcome, Status
+from est01.evaluation.metrics import (
     Prediction,
     compute_metrics,
     cost_per_note_usd,
@@ -13,7 +13,7 @@ from est01.evaluation import (
     render_metrics,
     run_checks,
 )
-from est01.pipeline import assess
+from est01.infra.data import load_labels, load_notes
 
 LABELS = load_labels()
 NOTES = load_notes()

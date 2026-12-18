@@ -4,14 +4,14 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from est01.baseline import assess_baseline
+from est01.app.pipeline import Assessment
 from est01.config import PRICES_PER_MILLION
-from est01.data import Label, Note
-from est01.decision import decide
-from est01.domain import Criterion, Outcome, Status
-from est01.notice import MAX_WORDS
-from est01.pipeline import Assessment
-from est01.privacy import find_pii, redact
+from est01.core.decision import decide
+from est01.core.domain import Criterion, Outcome, Status
+from est01.core.notice import MAX_WORDS
+from est01.core.privacy import find_pii, redact
+from est01.evaluation.baseline import assess_baseline
+from est01.infra.data import Label, Note
 
 
 @dataclass(frozen=True)
