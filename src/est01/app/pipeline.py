@@ -1,7 +1,10 @@
 """End-to-end assessment of one note."""
 
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
+from est01.config import DEFAULT_WORKERS
 from est01.core.criteria import evaluate
 from est01.core.decision import decide
 from est01.core.domain import Criterion, CriterionResult, Note, Outcome, Status
@@ -48,3 +51,16 @@ def assess(note: Note, extractor: Extractor) -> Assessment:
         error=error,
         usage=usage,
     )
+
+
+def assess_all(
+    notes: Mapping[str, Note], extractor: Extractor, workers: int = DEFAULT_WORKERS
+) -> dict[str, Assessment]:
+    """Assess every note, overlapping the extractor calls (they wait on the network).
+
+    Results keep the order of `notes`. Each note is independent, so running them
+    concurrently does not change any individual result.
+    """
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        assessments = pool.map(lambda note: assess(note, extractor), notes.values())
+        return dict(zip(notes, assessments, strict=True))

@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from est01.app.pipeline import Assessment, assess
+from est01.app.pipeline import Assessment, assess, assess_all
 from est01.config import DEFAULT_MODEL
 from est01.evaluation.metrics import (
     Prediction,
@@ -77,7 +77,7 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str) -> int:
     test_notes, test_labels = load_notes(TEST_NOTES), load_labels(TEST_LABELS)
     hard_notes, hard_labels = load_notes(HARD_NOTES), load_labels(HARD_LABELS)
     all_notes = {**official_notes, **test_notes, **hard_notes}
-    assessments = {note_id: assess(note, extractor) for note_id, note in all_notes.items()}
+    assessments = assess_all(all_notes, extractor)
 
     metric_sections, error_sections = [], []
     for title, notes, labels in (
