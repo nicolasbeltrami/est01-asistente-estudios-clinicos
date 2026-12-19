@@ -209,8 +209,13 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> i
     print(f"Fuente de extracción: {source}")
     print(f"Candidatos perdidos (oficial): {official.lost_candidates}")
     print(f"Verificaciones: {'OK' if checks.passed else 'FALLAN'}")
+    failed_notes = len(checks.extraction_errors)
+    print(f"Errores de extracción: {failed_notes} de {len(all_notes)}")
+    if failed_notes:
+        print("Evaluación incompleta: esas notas quedaron en «revisar»; ver errors.md.")
     print(f"Reportes en {out_dir}")
-    return 0 if checks.passed and official.lost_candidates == 0 else 1
+    ok = checks.passed and official.lost_candidates == 0 and failed_notes == 0
+    return 0 if ok else 1
 
 
 def _record(out: Path, env: dict[str, str]) -> int:

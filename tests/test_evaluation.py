@@ -86,3 +86,48 @@ def test_render_metrics_shows_key_rows():
     assert "Candidatos perdidos" in report
     assert "Recall de candidatos" in report
     assert "100,0 %" in report
+
+
+def _with_result(assessment, criterion, status, quote):
+    results = {**assessment.results, criterion: CriterionResult(criterion, status, quote)}
+    return replace(assessment, results=results)
+
+
+def test_checks_detect_a_decided_criterion_without_quote():
+    assessment = assess(NOTES["NOTA-009"], RecordingExtractor(make_facts()))
+    broken = _with_result(assessment, Criterion.EDAD, Status.CUMPLE, None)
+    assert run_checks([broken], NOTES).quote_violations == ["NOTA-009:edad"]
+
+
+def test_checks_detect_a_redaction_marker_inside_a_quote():
+    assessment = assess(NOTES["NOTA-009"], RecordingExtractor(make_facts()))
+    quote = "Paciente de 58 años [RUT]."
+    notes = {"NOTA-009": replace(NOTES["NOTA-009"], text=f"{quote} Resto de la nota.")}
+    broken = _with_result(assessment, Criterion.EDAD, Status.CUMPLE, quote)
+    assert "NOTA-009:edad" in run_checks([broken], notes).quote_violations
+
+
+def test_checks_detect_personal_data_inside_the_error_message():
+    assessment = assess(NOTES["NOTA-009"], RecordingExtractor(make_facts()))
+    leaked = replace(assessment, error="falló con Fernanda Vergara Pizarro")
+    assert run_checks([leaked], NOTES).pii_leaks == ["NOTA-009"]
+
+
+def test_metrics_need_at_least_one_labeled_note():
+    with pytest.raises(ValueError, match="etiquet"):
+        compute_metrics({}, {})
+
+
+def test_the_report_header_uses_the_reference_date_from_config():
+    from est01.config import REFERENCE_DATE
+
+    assert REFERENCE_DATE.isoformat() == "2026-12-16"
+    metrics = compute_metrics(perfect_predictions(), LABELS)
+    text = render_metrics(
+        [("Oficiales", metrics, metrics)],
+        run_checks([], NOTES),
+        None,
+        "m",
+        "fuente",
+    )
+    assert REFERENCE_DATE.isoformat() in text

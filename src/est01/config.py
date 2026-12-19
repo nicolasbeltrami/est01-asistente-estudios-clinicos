@@ -1,10 +1,12 @@
 """Project-wide constants."""
 
 from collections.abc import Mapping
+from datetime import date
 
-# Reference date of the data package: 2026-12-16 (criterios_EST-01.md).
-REFERENCE_YEAR = 2026
-REFERENCE_MONTH = 12
+# Reference date of the data package (criterios_EST-01.md): the single source of truth.
+REFERENCE_DATE = date(2026, 12, 16)
+REFERENCE_YEAR = REFERENCE_DATE.year
+REFERENCE_MONTH = REFERENCE_DATE.month
 
 DEFAULT_MODEL = "gpt-6-luna"
 

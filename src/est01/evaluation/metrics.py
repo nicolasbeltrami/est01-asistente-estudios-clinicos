@@ -5,11 +5,11 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from est01.app.pipeline import Assessment
-from est01.config import PRICES_PER_MILLION
+from est01.config import PRICES_PER_MILLION, REFERENCE_DATE
 from est01.core.decision import decide
-from est01.core.domain import Criterion, Label, Note, Outcome, Status
+from est01.core.domain import Criterion, CriterionResult, Label, Note, Outcome, Status
 from est01.core.notice import MAX_WORDS
-from est01.core.privacy import find_pii, redact
+from est01.core.privacy import MARKERS, find_pii, redact
 from est01.evaluation.baseline import assess_baseline
 
 
@@ -58,6 +58,8 @@ def baseline_prediction(note: Note) -> Prediction:
 def compute_metrics(predictions: Mapping[str, Prediction], labels: Mapping[str, Label]) -> Metrics:
     ids = sorted(labels)
     total = len(ids)
+    if total == 0:
+        raise ValueError("no hay notas etiquetadas para calcular métricas")
     candidates = [i for i in ids if labels[i].outcome is Outcome.CANDIDATO]
     accuracy = {
         criterion: sum(
@@ -96,18 +98,25 @@ def disagreements(
     return found
 
 
+def _bad_quote(result: CriterionResult, text: str) -> bool:
+    """A quote must be literal and clean; a decided criterion (cumple/no_cumple) must have one."""
+    if result.quote is None:
+        return result.status in (Status.CUMPLE, Status.NO_CUMPLE)
+    return result.quote not in text or any(marker in result.quote for marker in MARKERS)
+
+
 def run_checks(assessments: Iterable[Assessment], notes: Mapping[str, Note]) -> Checks:
     assessments = list(assessments)
     quote_violations = [
         f"{a.note_id}:{criterion}"
         for a in assessments
         for criterion, result in a.results.items()
-        if result.quote is not None and result.quote not in notes[a.note_id].text
+        if _bad_quote(result, notes[a.note_id].text)
     ]
     pii_leaks = []
     for a in assessments:
         exposed = "\n".join(
-            [a.payload, a.notice or "", *(r.quote or "" for r in a.results.values())]
+            [a.payload, a.notice or "", a.error or "", *(r.quote or "" for r in a.results.values())]
         )
         if any(value in exposed for value in find_pii(notes[a.note_id].text)):
             pii_leaks.append(a.note_id)
@@ -154,7 +163,11 @@ def render_metrics(
     model: str,
     source: str = "",
 ) -> str:
-    lines = ["# Resultados de la evaluación", "", f"Modelo: `{model}` · Referencia: 2026-12-16"]
+    lines = [
+        "# Resultados de la evaluación",
+        "",
+        f"Modelo: `{model}` · Referencia: {REFERENCE_DATE.isoformat()}",
+    ]
     if source:
         lines.append(f"Fuente de extracción: {source}")
     lines.append("")

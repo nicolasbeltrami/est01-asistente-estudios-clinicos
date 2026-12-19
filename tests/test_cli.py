@@ -52,7 +52,8 @@ def test_evaluate_writes_reports(tmp_path):
         ["evaluar-asistente", "--salida", str(tmp_path)],
         extractor=UnavailableExtractor("sin clave"),
     )
-    assert code == 0  # everything goes to review: no lost candidates, checks pass
+    # Every note goes to review, so nothing is lost, but the evaluation is incomplete: fail.
+    assert code == 1
     assert "Candidatos perdidos" in (tmp_path / "metrics.md").read_text(encoding="utf-8")
     assert "Errores de extracción" in (tmp_path / "errors.md").read_text(encoding="utf-8")
 
@@ -130,3 +131,15 @@ def test_assess_table_never_truncates_quotes_on_a_narrow_terminal(capsys, monkey
     words = ["insulina", "glargina", "20", "UI", "cada", "noche", "losartán", "50", "mg", "diarios"]
     squashed = "".join(c for c in output if c.isalnum())
     assert "".join(c for c in "".join(words) if c.isalnum()) in squashed
+
+
+def test_evaluate_always_reports_the_extraction_errors(tmp_path, capsys):
+    main(["evaluar-asistente", "--salida", str(tmp_path)], extractor=UnavailableExtractor("x"))
+    output = capsys.readouterr().out
+    assert "Errores de extracción: 85" in output
+    assert "incompleta" in output
+
+
+def test_evaluate_with_working_extractor_reports_zero_errors(tmp_path, capsys):
+    assert main(["evaluar-asistente", "--salida", str(tmp_path), "--grabadas"]) == 0
+    assert "Errores de extracción: 0" in capsys.readouterr().out
