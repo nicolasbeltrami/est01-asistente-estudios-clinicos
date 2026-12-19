@@ -68,8 +68,10 @@ def _diagnosis(facts: Facts) -> Status:
     return Status.SIN_INFO
 
 
-def _pregnancy(facts: Facts, sex_code: int) -> Status:
-    age = _plausible(facts.age.value, PLAUSIBLE_AGE)
+def _pregnancy(facts: Facts, sex_code: int, sentences: list[str]) -> Status:
+    # "Over 50" switches the criterion off only when the age itself is supported by the note.
+    supported = quote_of(sentences, facts.age.sentence) is not None
+    age = _plausible(facts.age.value, PLAUSIBLE_AGE) if supported else None
     if sex_code == MALE or (age is not None and age > PREGNANCY_MAX_AGE):
         return Status.NO_APLICA
     return {
@@ -110,7 +112,7 @@ def _other_study(facts: Facts) -> Status:
     return Status.SIN_INFO
 
 
-def _quote(sentences: list[str], index: int | None) -> str | None:
+def quote_of(sentences: list[str], index: int | None) -> str | None:
     if index is None or not 0 <= index < len(sentences):
         return None
     sentence = sentences[index]
@@ -124,14 +126,14 @@ def _result(
 ) -> CriterionResult:
     if status is Status.SIN_INFO:
         return CriterionResult(criterion, Status.SIN_INFO, None)
-    quote = _quote(sentences, index)
+    quote = quote_of(sentences, index)
     if quote is None and status in (Status.CUMPLE, Status.NO_CUMPLE):
         return CriterionResult(criterion, Status.SIN_INFO, None)
     return CriterionResult(criterion, status, quote)
 
 
 def evaluate(facts: Facts, sex_code: int, sentences: list[str]) -> dict[Criterion, CriterionResult]:
-    pregnancy = _pregnancy(facts, sex_code)
+    pregnancy = _pregnancy(facts, sex_code, sentences)
     pregnancy_index = (
         facts.age.sentence if pregnancy is Status.NO_APLICA else facts.pregnancy.sentence
     )

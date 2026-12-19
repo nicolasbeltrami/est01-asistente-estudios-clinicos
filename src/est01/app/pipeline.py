@@ -52,7 +52,7 @@ def assess(note: Note, extractor: Extractor) -> Assessment:
         payload=format_sentences(sentences),
         error=error,
         usage=usage,
-        diagnosis_code=diagnosis_code(facts),
+        diagnosis_code=diagnosis_code(facts, sentences),
     )
 
 

@@ -193,3 +193,27 @@ def test_implausible_age_does_not_switch_pregnancy_off():
         age=AgeFact(value=580, sentence=1), pregnancy=PregnancyFact(value=None, sentence=None)
     )
     assert status_of(C.EMBARAZO, facts, sex=FEMALE) is S.SIN_INFO
+
+
+@pytest.mark.parametrize("age_sentence", [None, 99])
+def test_pregnancy_is_unknown_when_the_age_over_50_has_no_valid_sentence(age_sentence):
+    facts = make_facts(
+        age=AgeFact(value=60, sentence=age_sentence),
+        pregnancy=PregnancyFact(value=None, sentence=None),
+    )
+    assert status_of(C.EDAD, facts, sex=FEMALE) is S.SIN_INFO
+    assert status_of(C.EMBARAZO, facts, sex=FEMALE) is S.SIN_INFO
+
+
+def test_pregnancy_is_unknown_when_the_age_sentence_was_redacted():
+    sentences = [*SENTENCES]
+    sentences[1] = "Paciente de 60 años. [RUT]"
+    facts = make_facts(
+        age=AgeFact(value=60, sentence=1), pregnancy=PregnancyFact(value=None, sentence=None)
+    )
+    assert status_of(C.EMBARAZO, facts, sex=FEMALE, sentences=sentences) is S.SIN_INFO
+
+
+def test_pregnancy_does_not_apply_to_a_woman_over_50_with_a_valid_age_sentence():
+    facts = make_facts(age=AgeFact(value=60, sentence=1))
+    assert status_of(C.EMBARAZO, facts, sex=FEMALE) is S.NO_APLICA
