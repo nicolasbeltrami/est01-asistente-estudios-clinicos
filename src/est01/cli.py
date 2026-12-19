@@ -5,6 +5,11 @@ import os
 import sys
 from pathlib import Path
 
+from rich import box
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
+
 from est01.app.pipeline import Assessment, assess, assess_all
 from est01.config import DEFAULT_MODEL
 from est01.evaluation.metrics import (
@@ -129,15 +134,35 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _print_assessment(assessment: Assessment) -> None:
-    print(f"{assessment.note_id} · {assessment.patient_id} · resultado: {assessment.outcome}")
-    if assessment.error:
-        print(f"Aviso técnico: {assessment.error}")
+STATUS_STYLES = {"cumple": "green", "no_cumple": "red", "sin_info": "yellow"}
+
+
+def _results_table(assessment: Assessment) -> Table:
+    table = Table(box=box.HEAVY_HEAD, show_lines=False)
+    table.add_column("Criterio", no_wrap=True)
+    table.add_column("Estado", no_wrap=True)
+    table.add_column("Evidencia en la nota", overflow="fold")
     for criterion, result in assessment.results.items():
+        status = str(result.status)
         quote = f'"{result.quote}"' if result.quote else "—"
-        print(f"  {criterion:<13} {result.status:<10} {quote}")
-    print(f"Diagnóstico (CIE-10): {assessment.diagnosis_code or 'no codificado'}")
-    print(f"Aviso al médico: {assessment.notice or '—'}")
+        table.add_row(
+            Text(str(criterion)),
+            Text(status, style=STATUS_STYLES.get(status, "")),
+            Text(quote),
+        )
+    return table
+
+
+def _print_assessment(assessment: Assessment) -> None:
+    console = Console(highlight=False)
+    console.print(
+        Text(f"{assessment.note_id} · {assessment.patient_id} · resultado: {assessment.outcome}")
+    )
+    if assessment.error:
+        console.print(Text(f"Aviso técnico: {assessment.error}"))
+    console.print(_results_table(assessment))
+    console.print(Text(f"Diagnóstico (CIE-10): {assessment.diagnosis_code or 'no codificado'}"))
+    console.print(Text(f"Aviso al médico: {assessment.notice or '—'}"))
 
 
 def _assess(note_id: str, note_set: str, extractor: Extractor, source: str) -> int:

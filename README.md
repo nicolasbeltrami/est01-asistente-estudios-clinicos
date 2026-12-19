@@ -68,13 +68,19 @@ Ejemplo real (`est01 analizar-nota NOTA-028`):
 
 ```
 NOTA-028 · PAC-328 · resultado: no_candidato
-  edad          cumple     "Paciente mujer de 50 años."
-  diagnostico   cumple     "Antecedentes: Diabetes mellitus tipo 2 diagnosticada en septiembre de 2019, hipertensión arterial."
-  hba1c         cumple     "Exámenes recientes: HbA1c 7,9 %, colesterol LDL 122 mg/dL."
-  embarazo      no_cumple  "Test de embarazo negativo."
-  renal         no_cumple  "Función renal: creatinina 1,1 mg/dL, VFG estimada 73 mL/min."
-  insulina      cumple     "Medicamentos: metformina 850 mg cada 12 horas, insulina glargina 20 UI cada noche, losartán 50 mg diarios."
-  otro_estudio  no_cumple  "No participa en otros estudios clínicos."
+┏━━━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Criterio     ┃ Estado    ┃ Evidencia en la nota                                                  ┃
+┡━━━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ edad         │ cumple    │ "Paciente mujer de 50 años."                                          │
+│ diagnostico  │ cumple    │ "Antecedentes: Diabetes mellitus tipo 2 diagnosticada en septiembre   │
+│              │           │ de 2019, hipertensión arterial."                                      │
+│ hba1c        │ cumple    │ "Exámenes recientes: HbA1c 7,9 %, colesterol LDL 122 mg/dL."          │
+│ embarazo     │ no_cumple │ "Test de embarazo negativo."                                          │
+│ renal        │ no_cumple │ "Función renal: creatinina 1,1 mg/dL, VFG estimada 73 mL/min."        │
+│ insulina     │ cumple    │ "Medicamentos: metformina 850 mg cada 12 horas, insulina glargina 20  │
+│              │           │ UI cada noche, losartán 50 mg diarios."                               │
+│ otro_estudio │ no_cumple │ "No participa en otros estudios clínicos."                            │
+└──────────────┴───────────┴───────────────────────────────────────────────────────────────────────┘
 Diagnóstico (CIE-10): E11
 Aviso al médico: —
 Fuente de extracción: respuestas grabadas de gpt-6-luna (no es una llamada en vivo)

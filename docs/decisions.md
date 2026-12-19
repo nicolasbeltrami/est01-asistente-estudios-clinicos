@@ -29,3 +29,4 @@
 | D25 | La CLI lee el `.env` sola, el proveedor se elige con `--openai` o `--grabadas`, y avisa si el entorno tiene una clave distinta | Menos fricción de uso; evita que una variable antigua del entorno reemplace la clave sin que se note |
 | D26 | Las pruebas que llaman a la API real solo corren con `-m live` | Una ejecución normal de `pytest` no debe gastar llamadas ni depender de la red |
 | D27 | Los comandos y opciones de la CLI están en español y describen lo que hacen (`analizar-nota`, `evaluar-asistente`, `registrar-respuesta`, `grabar-respuestas`) | Quien evalúa lee en español; `assess` y `evaluate` significaban casi lo mismo y confundían |
+| D28 | `analizar-nota` muestra los criterios en una tabla (librería `rich`), sin cortar las citas y con los estados del paquete sin traducir | Más fácil de leer; la cita sigue literal (CA2) y `cumple` / `no_cumple` / `sin_info` coinciden con `etiquetas.csv` y CA5 |

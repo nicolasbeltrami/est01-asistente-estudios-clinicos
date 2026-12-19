@@ -109,3 +109,24 @@ def test_help_lists_the_spanish_commands(capsys):
     output = capsys.readouterr().out
     for name in ("analizar-nota", "evaluar-asistente", "registrar-respuesta", "grabar-respuestas"):
         assert name in output
+
+
+def test_assess_prints_a_table_with_the_full_literal_quote(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "400")
+    assert main(["analizar-nota", "NOTA-028", "--grabadas"]) == 0
+    output = capsys.readouterr().out
+    assert "┏" in output and "Criterio" in output and "Estado" in output
+    assert "Evidencia en la nota" in output
+    assert "Tipo" not in output
+    assert '"Paciente mujer de 50 años."' in output
+    assert "insulina glargina 20 UI cada noche" in output
+
+
+def test_assess_table_never_truncates_quotes_on_a_narrow_terminal(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "60")
+    assert main(["analizar-nota", "NOTA-028", "--grabadas"]) == 0
+    output = capsys.readouterr().out
+    assert "…" not in output
+    words = ["insulina", "glargina", "20", "UI", "cada", "noche", "losartán", "50", "mg", "diarios"]
+    squashed = "".join(c for c in output if c.isalnum())
+    assert "".join(c for c in "".join(words) if c.isalnum()) in squashed
