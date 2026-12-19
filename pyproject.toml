@@ -35,8 +35,13 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["E501"]  # long literal strings in tests; the formatter handles code
 
+[tool.mypy]
+strict = true
+files = ["src"]
+
 [dependency-groups]
 dev = [
+    "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

@@ -9,6 +9,7 @@ import hashlib
 import json
 import threading
 from pathlib import Path
+from typing import Any, TypedDict
 
 from pydantic import ValidationError
 
@@ -20,7 +21,16 @@ def payload_key(model: str, sentences: list[str]) -> str:
     return hashlib.sha256(f"{model}\n{format_sentences(sentences)}".encode()).hexdigest()
 
 
-def _load(path: Path) -> dict[str, dict]:
+class Recording(TypedDict):
+    """One line of the recordings file: the facts the model returned for one redacted note."""
+
+    key: str
+    model: str
+    facts: dict[str, Any]
+    usage: dict[str, int] | None
+
+
+def _load(path: Path) -> dict[str, Recording]:
     with path.open(encoding="utf-8") as file:
         entries = (json.loads(line) for line in file if line.strip())
         return {entry["key"]: entry for entry in entries}
@@ -51,13 +61,13 @@ class CapturingExtractor:
         self._inner = inner
         self._model = model
         self._lock = threading.Lock()
-        self._entries: dict[str, dict] = {}
+        self._entries: dict[str, Recording] = {}
 
     def extract(self, sentences: list[str]) -> Extraction:
         extraction = self._inner.extract(sentences)
         key = payload_key(self._model, sentences)
         usage = extraction.usage
-        entry = {
+        entry: Recording = {
             "key": key,
             "model": self._model,
             "facts": extraction.facts.model_dump(),

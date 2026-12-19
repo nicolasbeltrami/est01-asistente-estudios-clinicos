@@ -63,7 +63,9 @@ def _add_help(command: argparse.ArgumentParser) -> None:
     command.add_argument("-h", "--help", action="help", help="Muestra esta ayuda y termina.")
 
 
-def _subcommand(commands, name: str, help_text: str) -> argparse.ArgumentParser:
+def _subcommand(
+    commands: "argparse._SubParsersAction[argparse.ArgumentParser]", name: str, help_text: str
+) -> argparse.ArgumentParser:
     command = commands.add_parser(name, help=help_text, add_help=False)
     _add_help(command)
     return command
@@ -247,7 +249,8 @@ def _run_log(args: argparse.Namespace, injected: Extractor | None) -> int:
 
 def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> int:
     args = _parser().parse_args(argv)
-    return args.handler(args, extractor)
+    exit_code: int = args.handler(args, extractor)
+    return exit_code
 
 
 def run() -> None:

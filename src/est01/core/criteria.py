@@ -73,10 +73,11 @@ def _pregnancy(facts: Facts, sex_code: int, sentences: list[str]) -> Status:
     age = _plausible(facts.age.value, PLAUSIBLE_AGE) if supported else None
     if sex_code == BiologicalSex.MALE or (age is not None and age > PREGNANCY_MAX_AGE):
         return Status.NO_APLICA
-    return {
+    by_value: dict[str | None, Status] = {
         "pregnant": Status.CUMPLE,
         "not_pregnant": Status.NO_CUMPLE,
-    }.get(facts.pregnancy.value, Status.SIN_INFO)
+    }
+    return by_value.get(facts.pregnancy.value, Status.SIN_INFO)
 
 
 def _renal(facts: Facts) -> Status:
@@ -87,10 +88,11 @@ def _renal(facts: Facts) -> Status:
 
 
 def _insulin(facts: Facts) -> Status:
-    return {
+    by_value: dict[str | None, Status] = {
         "uses": Status.CUMPLE,
         "does_not_use": Status.NO_CUMPLE,
-    }.get(facts.insulin.value, Status.SIN_INFO)
+    }
+    return by_value.get(facts.insulin.value, Status.SIN_INFO)
 
 
 def _other_study(facts: Facts) -> Status:

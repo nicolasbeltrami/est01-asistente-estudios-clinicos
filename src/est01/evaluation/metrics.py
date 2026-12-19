@@ -26,7 +26,7 @@ class Metrics:
     candidate_recall: float
     criterion_accuracy: dict[Criterion, float]
     overall_criterion_accuracy: float
-    confusion: Counter
+    confusion: Counter[tuple[Outcome, Outcome]]
     review_rate: float
 
 

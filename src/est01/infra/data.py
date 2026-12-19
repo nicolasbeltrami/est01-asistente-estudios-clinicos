@@ -1,7 +1,7 @@
 """Loading of notes and labels from the CSV files."""
 
 import csv
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from est01.core.domain import Criterion, Label, Note, Outcome, Status
@@ -28,9 +28,11 @@ LABELED_SETS = (
 )
 
 
-def _by_note_id(rows: Iterable[dict[str, str]], build, path: Path) -> dict:
+def _by_note_id[T](
+    rows: Iterable[dict[str, str]], build: Callable[[dict[str, str]], T], path: Path
+) -> dict[str, T]:
     """Map each CSV row by `nota_id`; a repeated id would silently overwrite a note."""
-    items: dict = {}
+    items: dict[str, T] = {}
     for row in rows:
         note_id = row["nota_id"]
         if note_id in items:
