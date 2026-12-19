@@ -1,5 +1,7 @@
 from collections import Counter
 
+import pytest
+
 from est01.core.domain import Criterion, Outcome, Status
 from est01.infra.data import load_labels, load_notes
 
@@ -26,3 +28,18 @@ def test_load_labels_parses_outcome_and_criteria():
         Outcome.NO_CANDIDATO: 14,
         Outcome.REVISAR: 6,
     }
+
+
+def test_load_all_notes_merges_the_three_sets():
+    from est01.infra.data import load_all_notes
+
+    notes = load_all_notes()
+    assert len(notes) == 85
+    assert {"NOTA-028", "PRUEBA-01", "DIFICIL-03"} <= set(notes)
+
+
+def test_load_all_notes_rejects_a_repeated_note_id(tmp_path):
+    from est01.infra.data import OFFICIAL_NOTES, load_all_notes
+
+    with pytest.raises(ValueError, match="NOTA-001"):
+        load_all_notes((OFFICIAL_NOTES, OFFICIAL_NOTES))

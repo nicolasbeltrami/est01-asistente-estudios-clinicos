@@ -1,6 +1,7 @@
 """Loading of notes and labels from the CSV files."""
 
 import csv
+from collections.abc import Iterable
 from pathlib import Path
 
 from est01.core.domain import Criterion, Label, Note, Outcome, Status
@@ -19,6 +20,13 @@ TEST_LABELS = FIXTURES_DIR / "etiquetas_prueba.csv"
 HARD_NOTES = FIXTURES_DIR / "notas_dificiles.csv"
 HARD_LABELS = FIXTURES_DIR / "etiquetas_dificiles.csv"
 
+# (title, notes, labels) of every labeled set, in report order.
+LABELED_SETS = (
+    ("Notas etiquetadas oficiales", OFFICIAL_NOTES, OFFICIAL_LABELS),
+    ("Notas de prueba propias", TEST_NOTES, TEST_LABELS),
+    ("Notas difíciles propias", HARD_NOTES, HARD_LABELS),
+)
+
 
 def load_notes(path: Path = OFFICIAL_NOTES) -> dict[str, Note]:
     with path.open(encoding="utf-8-sig", newline="") as file:
@@ -32,6 +40,17 @@ def load_notes(path: Path = OFFICIAL_NOTES) -> dict[str, Note]:
             )
             for row in csv.DictReader(file)
         }
+
+
+def load_all_notes(paths: Iterable[Path] | None = None) -> dict[str, Note]:
+    """Every labeled set merged into one mapping; a repeated note id is an error."""
+    merged: dict[str, Note] = {}
+    for path in paths if paths is not None else (notes for _, notes, _ in LABELED_SETS):
+        for note_id, note in load_notes(path).items():
+            if note_id in merged:
+                raise ValueError(f"nota repetida entre conjuntos: {note_id}")
+            merged[note_id] = note
+    return merged
 
 
 def load_labels(path: Path = OFFICIAL_LABELS) -> dict[str, Label]:

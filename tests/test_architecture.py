@@ -13,7 +13,7 @@ ALLOWED = {
     "extraction": {"core"},
     "infra": {"core"},
     "app": {"core", "extraction"},
-    "evaluation": {"core", "app", "infra"},
+    "evaluation": {"core", "app", "extraction", "infra"},
 }
 EXTERNAL_FORBIDDEN_IN_CORE = {"openai", "httpx", "requests"}
 

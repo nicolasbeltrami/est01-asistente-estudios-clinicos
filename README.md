@@ -128,10 +128,10 @@ Las flechas indican «depende de». El núcleo (`core/`) no depende de nada del 
 |---|---|---|
 | `core/` | `domain`, `criteria`, `decision`, `notice`, `privacy`, `sentences`, `facts` | Reglas del estudio y vocabulario. Sin red ni archivos |
 | `extraction/` | `base` (contrato), `openai_extractor` (adaptador) | Obtener los hechos de una nota |
-| `app/` | `pipeline` | Evaluar una nota, o todas en paralelo |
+| `app/` | `pipeline`, `recording` | Evaluar una nota, o todas en paralelo; grabar las respuestas del modelo |
 | `infra/` | `data`, `response_log` | Leer los CSV y guardar la respuesta del médico |
-| `evaluation/` | `metrics`, `baseline` | Métricas, regla simple de comparación y reportes |
-| `cli.py`, `config.py` | | Comandos y constantes (fecha de referencia, modelo, precios) |
+| `evaluation/` | `metrics`, `baseline`, `runner` | Métricas, regla simple de comparación, reportes y la evaluación completa |
+| `cli.py`, `config.py` | | Comandos y salida por consola; constantes (fecha de referencia, modelo, precios) |
 
 **Flujo de una nota:**
 

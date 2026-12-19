@@ -13,11 +13,10 @@ from est01.extraction.factory import select_extractor
 from est01.extraction.openai_extractor import OpenAIExtractor
 from est01.extraction.recorded import CapturingExtractor, ReplayExtractor, payload_key
 from est01.infra.data import (
-    HARD_NOTES,
     OFFICIAL_NOTES,
     RECORDINGS,
     RESULTS_DIR,
-    TEST_NOTES,
+    load_all_notes,
     load_notes,
 )
 
@@ -87,7 +86,7 @@ def test_select_extractor_recorded_without_file_is_unavailable(tmp_path):
 
 # ---- the committed recordings (real model responses) ----
 
-ALL_NOTES = {**load_notes(OFFICIAL_NOTES), **load_notes(TEST_NOTES), **load_notes(HARD_NOTES)}
+ALL_NOTES = load_all_notes()
 
 
 def test_committed_recordings_cover_every_note():

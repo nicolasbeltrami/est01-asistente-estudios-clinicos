@@ -10,33 +10,20 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from est01.app.pipeline import Assessment, assess, assess_all
+from est01.app.pipeline import Assessment, assess
+from est01.app.recording import record_responses
 from est01.config import model_name
-from est01.evaluation.metrics import (
-    Prediction,
-    baseline_prediction,
-    compute_metrics,
-    cost_per_note_usd,
-    disagreements,
-    render_errors,
-    render_metrics,
-    run_checks,
-)
+from est01.evaluation.runner import run_evaluation
 from est01.extraction.base import Extractor
 from est01.extraction.factory import select_extractor
-from est01.extraction.openai_extractor import build_extractor
-from est01.extraction.recorded import CapturingExtractor
 from est01.infra.data import (
-    HARD_LABELS,
     HARD_NOTES,
-    OFFICIAL_LABELS,
     OFFICIAL_NOTES,
     RECORDINGS,
     RESPONSE_LOG,
     RESULTS_DIR,
-    TEST_LABELS,
     TEST_NOTES,
-    load_labels,
+    load_all_notes,
     load_notes,
 )
 from est01.infra.env import load_environment
@@ -176,45 +163,15 @@ def _assess(note_id: str, note_set: str, extractor: Extractor, source: str) -> i
 
 
 def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> int:
-    official_notes, official_labels = load_notes(OFFICIAL_NOTES), load_labels(OFFICIAL_LABELS)
-    test_notes, test_labels = load_notes(TEST_NOTES), load_labels(TEST_LABELS)
-    hard_notes, hard_labels = load_notes(HARD_NOTES), load_labels(HARD_LABELS)
-    all_notes = {**official_notes, **test_notes, **hard_notes}
-    assessments = assess_all(all_notes, extractor)
-
-    metric_sections, error_sections = [], []
-    for title, notes, labels in (
-        ("Notas etiquetadas oficiales", official_notes, official_labels),
-        ("Notas de prueba propias", test_notes, test_labels),
-        ("Notas difíciles propias", hard_notes, hard_labels),
-    ):
-        assistant = {i: Prediction(assessments[i].outcome, assessments[i].statuses) for i in labels}
-        baseline = {i: baseline_prediction(notes[i]) for i in labels}
-        metric_sections.append(
-            (title, compute_metrics(assistant, labels), compute_metrics(baseline, labels))
-        )
-        error_sections.append(
-            (title, disagreements(assistant, labels), disagreements(baseline, labels))
-        )
-
-    checks = run_checks(assessments.values(), all_notes)
-    cost = cost_per_note_usd(assessments.values(), model)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "metrics.md").write_text(
-        render_metrics(metric_sections, checks, cost, model, source), encoding="utf-8"
-    )
-    (out_dir / "errors.md").write_text(render_errors(error_sections, checks), encoding="utf-8")
-
-    official = metric_sections[0][1]
+    summary = run_evaluation(out_dir, extractor, model, source)
     print(f"Fuente de extracción: {source}")
-    print(f"Candidatos perdidos (oficial): {official.lost_candidates}")
-    print(f"Verificaciones: {'OK' if checks.passed else 'FALLAN'}")
-    failed_notes = len(checks.extraction_errors)
-    print(f"Errores de extracción: {failed_notes} de {len(all_notes)}")
-    if failed_notes:
+    print(f"Candidatos perdidos (oficial): {summary.lost_candidates}")
+    print(f"Verificaciones: {'OK' if summary.checks_passed else 'FALLAN'}")
+    print(f"Errores de extracción: {summary.extraction_failures} de {summary.total_notes}")
+    if not summary.complete:
         print("Evaluación incompleta: esas notas quedaron en «revisar»; ver errors.md.")
     print(f"Reportes en {out_dir}")
-    ok = checks.passed and official.lost_candidates == 0 and failed_notes == 0
+    ok = summary.checks_passed and summary.lost_candidates == 0 and summary.complete
     return 0 if ok else 1
 
 
@@ -223,23 +180,21 @@ def _record(out: Path, env: dict[str, str]) -> int:
     if not env.get("OPENAI_API_KEY"):
         print("Para grabar hace falta OPENAI_API_KEY (llamadas reales al modelo).", file=sys.stderr)
         return 2
-    notes = {**load_notes(OFFICIAL_NOTES), **load_notes(TEST_NOTES), **load_notes(HARD_NOTES)}
-    capture = CapturingExtractor(build_extractor(env), model)
-    assessments = assess_all(notes, capture)
-    failed = [a.note_id for a in assessments.values() if a.error]
-    if failed:
+    live, _ = select_extractor("openai", env, RECORDINGS)
+    result = record_responses(load_all_notes(), live, model, out)
+    if result.failed:
         print(
-            f"No se grabó nada: fallaron {len(failed)} notas ({', '.join(failed[:5])}…).",
+            f"No se grabó nada: fallaron {len(result.failed)} notas "
+            f"({', '.join(result.failed[:5])}…).",
             file=sys.stderr,
         )
         return 1
-    capture.save(out)
-    print(f"Grabadas {capture.count} respuestas de {model} en {out}")
+    print(f"Grabadas {result.count} respuestas de {model} en {out}")
     return 0
 
 
 def _log(note_id: str, action: str, path: Path) -> int:
-    notes = {**load_notes(OFFICIAL_NOTES), **load_notes(TEST_NOTES), **load_notes(HARD_NOTES)}
+    notes = load_all_notes()
     if note_id not in notes:
         print(f"No existe la nota {note_id}.", file=sys.stderr)
         return 2
