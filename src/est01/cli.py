@@ -13,6 +13,7 @@ from rich.text import Text
 from est01.app.pipeline import Assessment, assess
 from est01.app.recording import record_responses
 from est01.config import model_name
+from est01.core.domain import INCLUSIONS, Criterion, Status
 from est01.evaluation.runner import run_evaluation
 from est01.extraction.base import Extractor
 from est01.extraction.factory import select_extractor
@@ -121,7 +122,14 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-STATUS_STYLES = {"cumple": "green", "no_cumple": "red", "sin_info": "yellow"}
+def status_style(criterion: Criterion, status: Status) -> str:
+    """Color by effect on the patient: an exclusion that applies is red, not green."""
+    if status is Status.SIN_INFO:
+        return "yellow"
+    if status is Status.NO_APLICA:
+        return "dim"
+    favorable = (status is Status.CUMPLE) == (criterion in INCLUSIONS)
+    return "green" if favorable else "red"
 
 
 def _results_table(assessment: Assessment) -> Table:
@@ -130,26 +138,25 @@ def _results_table(assessment: Assessment) -> Table:
     table.add_column("Estado", no_wrap=True)
     table.add_column("Evidencia en la nota", overflow="fold")
     for criterion, result in assessment.results.items():
-        status = str(result.status)
         quote = f'"{result.quote}"' if result.quote else "—"
         table.add_row(
             Text(str(criterion)),
-            Text(status, style=STATUS_STYLES.get(status, "")),
+            Text(str(result.status), style=status_style(criterion, result.status)),
             Text(quote),
         )
     return table
 
 
-def _print_assessment(assessment: Assessment) -> None:
-    console = Console(highlight=False)
-    console.print(
-        Text(f"{assessment.note_id} · {assessment.patient_id} · resultado: {assessment.outcome}")
-    )
+def _print_assessment(assessment: Assessment, console: Console) -> None:
+    def line(text: str) -> None:
+        console.print(Text(text), soft_wrap=True)  # plain lines are never cut at the terminal width
+
+    line(f"{assessment.note_id} · {assessment.patient_id} · resultado: {assessment.outcome}")
     if assessment.error:
-        console.print(Text(f"Aviso técnico: {assessment.error}"))
+        line(f"Aviso técnico: {assessment.error}")
     console.print(_results_table(assessment))
-    console.print(Text(f"Diagnóstico (CIE-10): {assessment.diagnosis_code or 'no codificado'}"))
-    console.print(Text(f"Aviso al médico: {assessment.notice or '—'}"))
+    line(f"Diagnóstico (CIE-10): {assessment.diagnosis_code or 'no codificado'}")
+    line(f"Aviso al médico: {assessment.notice or '—'}")
 
 
 def _assess(note_id: str, note_set: str, extractor: Extractor, source: str) -> int:
@@ -157,8 +164,9 @@ def _assess(note_id: str, note_set: str, extractor: Extractor, source: str) -> i
     if note_id not in notes:
         print(f"No existe la nota {note_id} en el conjunto {note_set}.", file=sys.stderr)
         return 2
-    _print_assessment(assess(notes[note_id], extractor))
-    print(f"Fuente de extracción: {source}")
+    console = Console(highlight=False)
+    _print_assessment(assess(notes[note_id], extractor), console)
+    console.print(Text(f"Fuente de extracción: {source}"), soft_wrap=True)
     return 0
 
 
@@ -175,6 +183,12 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> i
     return 0 if ok else 1
 
 
+def failure_message(failed: list[str], shown: int = 5) -> str:
+    names = ", ".join(failed[:shown]) + ("…" if len(failed) > shown else "")
+    noun = "nota" if len(failed) == 1 else "notas"
+    return f"fallaron {len(failed)} {noun} ({names})"
+
+
 def _record(out: Path, env: dict[str, str]) -> int:
     model = model_name(env)
     if not env.get("OPENAI_API_KEY"):
@@ -183,11 +197,7 @@ def _record(out: Path, env: dict[str, str]) -> int:
     live, _ = select_extractor("openai", env, RECORDINGS)
     result = record_responses(load_all_notes(), live, model, out)
     if result.failed:
-        print(
-            f"No se grabó nada: fallaron {len(result.failed)} notas "
-            f"({', '.join(result.failed[:5])}…).",
-            file=sys.stderr,
-        )
+        print(f"No se grabó nada: {failure_message(result.failed)}.", file=sys.stderr)
         return 1
     print(f"Grabadas {result.count} respuestas de {model} en {out}")
     return 0

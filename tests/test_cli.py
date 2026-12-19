@@ -1,7 +1,8 @@
 import pytest
 from factories import RecordingExtractor, make_facts
 
-from est01.cli import main
+from est01.cli import failure_message, main, status_style
+from est01.core.domain import Criterion, Status
 from est01.extraction.base import UnavailableExtractor
 from est01.infra.response_log import read_responses
 
@@ -143,3 +144,46 @@ def test_evaluate_always_reports_the_extraction_errors(tmp_path, capsys):
 def test_evaluate_with_working_extractor_reports_zero_errors(tmp_path, capsys):
     assert main(["evaluar-asistente", "--salida", str(tmp_path), "--grabadas"]) == 0
     assert "Errores de extracción: 0" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("criterion", "status", "style"),
+    [
+        (Criterion.EDAD, Status.CUMPLE, "green"),
+        (Criterion.EDAD, Status.NO_CUMPLE, "red"),
+        (Criterion.INSULINA, Status.CUMPLE, "red"),  # the exclusion applies: reason to discard
+        (Criterion.INSULINA, Status.NO_CUMPLE, "green"),
+        (Criterion.EMBARAZO, Status.NO_APLICA, "dim"),
+        (Criterion.HBA1C, Status.SIN_INFO, "yellow"),
+        (Criterion.RENAL, Status.SIN_INFO, "yellow"),
+    ],
+)
+def test_status_color_follows_its_effect_on_the_patient(criterion, status, style):
+    assert status_style(criterion, status) == style
+
+
+@pytest.mark.parametrize(
+    ("failed", "expected"),
+    [
+        (["NOTA-001"], "fallaron 1 nota (NOTA-001)"),
+        (["NOTA-001", "NOTA-002"], "fallaron 2 notas (NOTA-001, NOTA-002)"),
+        (
+            [f"NOTA-{i:03d}" for i in range(1, 6)],
+            "fallaron 5 notas (NOTA-001, NOTA-002, NOTA-003, NOTA-004, NOTA-005)",
+        ),
+        (
+            [f"NOTA-{i:03d}" for i in range(1, 8)],
+            "fallaron 7 notas (NOTA-001, NOTA-002, NOTA-003, NOTA-004, NOTA-005…)",
+        ),
+    ],
+)
+def test_record_failure_message_pluralizes_and_only_truncates_when_needed(failed, expected):
+    assert expected in failure_message(failed)
+
+
+def test_plain_lines_are_not_wrapped_on_a_narrow_terminal(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "40")
+    assert main(["analizar-nota", "NOTA-028", "--grabadas"]) == 0
+    output = capsys.readouterr().out
+    assert "no es una llamada en vivo)" in output
+    assert "Diagnóstico (CIE-10): E11" in output
