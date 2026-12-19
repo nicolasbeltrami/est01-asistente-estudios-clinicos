@@ -67,17 +67,20 @@ def _diagnosis(facts: Facts) -> Status:
     return Status.SIN_INFO
 
 
+def _from_value(value: str | None, met: str, not_met: str) -> Status:
+    """cumple / no_cumple for the two values the model can return; anything else is unknown."""
+    if value == met:
+        return Status.CUMPLE
+    return Status.NO_CUMPLE if value == not_met else Status.SIN_INFO
+
+
 def _pregnancy(facts: Facts, sex_code: int, sentences: list[str]) -> Status:
     # "Over 50" switches the criterion off only when the age itself is supported by the note.
     supported = quote_of(sentences, facts.age.sentence) is not None
     age = _plausible(facts.age.value, PLAUSIBLE_AGE) if supported else None
     if sex_code == BiologicalSex.MALE or (age is not None and age > PREGNANCY_MAX_AGE):
         return Status.NO_APLICA
-    by_value: dict[str | None, Status] = {
-        "pregnant": Status.CUMPLE,
-        "not_pregnant": Status.NO_CUMPLE,
-    }
-    return by_value.get(facts.pregnancy.value, Status.SIN_INFO)
+    return _from_value(facts.pregnancy.value, "pregnant", "not_pregnant")
 
 
 def _renal(facts: Facts) -> Status:
@@ -88,11 +91,7 @@ def _renal(facts: Facts) -> Status:
 
 
 def _insulin(facts: Facts) -> Status:
-    by_value: dict[str | None, Status] = {
-        "uses": Status.CUMPLE,
-        "does_not_use": Status.NO_CUMPLE,
-    }
-    return by_value.get(facts.insulin.value, Status.SIN_INFO)
+    return _from_value(facts.insulin.value, "uses", "does_not_use")
 
 
 def _other_study(facts: Facts) -> Status:

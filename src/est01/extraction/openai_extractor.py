@@ -2,7 +2,6 @@
 
 import os
 from collections.abc import Mapping
-from typing import Any
 
 from openai import OpenAI, OpenAIError
 from pydantic import ValidationError
@@ -41,9 +40,7 @@ usa null en el valor y en "sentence".
 
 
 class OpenAIExtractor:
-    # `Any`, not a Protocol: the SDK's `responses.parse` is generic and overloaded, so the real
-    # client does not match a minimal structural type; tests pass a fake with the same shape.
-    def __init__(self, client: Any, model: str) -> None:
+    def __init__(self, client: OpenAI, model: str) -> None:
         self._client = client
         self.model = model
 

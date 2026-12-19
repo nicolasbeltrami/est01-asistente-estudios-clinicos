@@ -28,10 +28,10 @@ def build_notice(
     patient_id: str, outcome: Outcome, statuses: Mapping[Criterion, Status]
 ) -> str | None:
     require_patient_code(patient_id)
+    if outcome is Outcome.NO_CANDIDATO:
+        return None
     met = _join([LABELS[c] for c in INCLUSIONS if statuses[c] is Status.CUMPLE])
     match outcome:
-        case Outcome.NO_CANDIDATO:
-            return None
         case Outcome.CANDIDATO:
             text = (
                 f"EST-01 · {patient_id} podría ser candidato. Cumple: {met}. "
