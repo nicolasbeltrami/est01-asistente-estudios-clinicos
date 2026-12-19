@@ -80,7 +80,13 @@ Aviso al médico: —
 Fuente de extracción: respuestas grabadas de gpt-6-luna (no es una llamada en vivo)
 ```
 
-Para las exclusiones, «cumple» significa que la exclusión se da (aquí, la persona usa insulina). Un candidato recibe un aviso como este (`NOTA-010`):
+**Cómo leer los estados.** Siguen la convención del paquete de datos (`criterios_EST-01.md`):
+
+- En las **inclusiones** (edad, diagnóstico, HbA1c), `cumple` es lo favorable: el paciente cumple el requisito.
+- En las **exclusiones** (embarazo, función renal, insulina, otro estudio), `cumple` significa que **la exclusión se da**, y eso deja al paciente fuera. En el ejemplo, `insulina cumple` quiere decir que usa insulina, y `embarazo no_cumple`, que no está embarazada.
+- `sin_info` es distinto de `no_cumple`: el dato no está en la nota, y el caso pasa a `revisar`.
+
+Un candidato recibe un aviso como este (`NOTA-010`):
 
 > EST-01 · PAC-310 podría ser candidato. Cumple: edad, diagnóstico, HbA1c. Sin exclusiones detectadas. Revise la evidencia antes de conversar con el paciente. Este aviso no contacta al paciente.
 
