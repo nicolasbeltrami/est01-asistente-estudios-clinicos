@@ -44,3 +44,13 @@ def test_rejects_unknown_action(tmp_path):
 
 def test_missing_log_reads_as_empty(tmp_path):
     assert read_responses(tmp_path / "no-existe.jsonl") == []
+
+
+@pytest.mark.parametrize("patient_id", ["Fernanda Vergara", "PAC-31", "pac-310", "PAC-3100", ""])
+def test_log_only_accepts_the_anonymous_patient_code(tmp_path, patient_id):
+    path = tmp_path / "respuestas.jsonl"
+    with pytest.raises(ValueError, match="PAC-###"):
+        append_response(
+            path, note_id="NOTA-010", patient_id=patient_id, doctor_id="MED-05", action="visto"
+        )
+    assert not path.exists()

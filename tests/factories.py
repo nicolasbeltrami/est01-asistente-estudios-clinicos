@@ -1,5 +1,6 @@
 """Shared test builders."""
 
+from est01.core.domain import BiologicalSex
 from est01.core.facts import (
     AgeFact,
     DiabetesFact,
@@ -12,8 +13,8 @@ from est01.core.facts import (
 from est01.extraction.base import Extraction, Usage
 
 SENTENCES = [f"Oración {index}." for index in range(8)]
-MALE = 1
-FEMALE = 2
+MALE = BiologicalSex.MALE
+FEMALE = BiologicalSex.FEMALE
 
 
 def make_facts(**overrides) -> Facts:

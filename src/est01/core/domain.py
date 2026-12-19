@@ -1,7 +1,25 @@
 """Domain vocabulary shared by every module. Values match the dataset labels."""
 
+import re
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import IntEnum, StrEnum
+
+
+class BiologicalSex(IntEnum):
+    """Sexo biológico, Norma Técnica N°231 (data/codigos_n231/sexo_biologico_v1.0.0.csv)."""
+
+    MALE = 1
+    FEMALE = 2
+
+
+PATIENT_CODE = re.compile(r"PAC-\d{3}")
+
+
+def require_patient_code(patient_id: str) -> str:
+    """Patients are identified only by their anonymous code; anything else may be personal data."""
+    if not PATIENT_CODE.fullmatch(patient_id):
+        raise ValueError("Al paciente solo se le puede identificar con su código PAC-###.")
+    return patient_id
 
 
 class Status(StrEnum):
@@ -47,7 +65,7 @@ class CriterionResult:
 class Note:
     note_id: str
     patient_id: str
-    sex_code: int  # Norma Técnica N°231: 1 hombre, 2 mujer
+    sex_code: int  # a BiologicalSex value
     doctor_id: str
     text: str
 

@@ -4,6 +4,8 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from est01.core.domain import require_patient_code
+
 ACTIONS = ("visto", "acepta_evaluar", "descarta")
 
 
@@ -18,6 +20,7 @@ def append_response(
 ) -> dict[str, str]:
     if action not in ACTIONS:
         raise ValueError(f"Acción inválida: {action}. Opciones: {', '.join(ACTIONS)}.")
+    require_patient_code(patient_id)
     entry = {
         "timestamp": (at or datetime.now(UTC)).isoformat(),
         "nota_id": note_id,

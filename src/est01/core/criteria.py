@@ -1,11 +1,10 @@
 """EST-01 rules applied to extracted facts (R1, R2, R5). Pure code, no model calls."""
 
 from est01.config import REFERENCE_MONTH, REFERENCE_YEAR
-from est01.core.domain import Criterion, CriterionResult, Status
+from est01.core.domain import BiologicalSex, Criterion, CriterionResult, Status
 from est01.core.facts import Facts
 from est01.core.privacy import MARKERS
 
-MALE = 1
 AGE_RANGE = (40, 75)
 HBA1C_RANGE = (7.5, 10.0)
 SEVERE_EGFR = 30.0
@@ -72,7 +71,7 @@ def _pregnancy(facts: Facts, sex_code: int, sentences: list[str]) -> Status:
     # "Over 50" switches the criterion off only when the age itself is supported by the note.
     supported = quote_of(sentences, facts.age.sentence) is not None
     age = _plausible(facts.age.value, PLAUSIBLE_AGE) if supported else None
-    if sex_code == MALE or (age is not None and age > PREGNANCY_MAX_AGE):
+    if sex_code == BiologicalSex.MALE or (age is not None and age > PREGNANCY_MAX_AGE):
         return Status.NO_APLICA
     return {
         "pregnant": Status.CUMPLE,
