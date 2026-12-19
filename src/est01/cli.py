@@ -11,7 +11,7 @@ from rich.table import Table
 from rich.text import Text
 
 from est01.app.pipeline import Assessment, assess, assess_all
-from est01.config import DEFAULT_MODEL
+from est01.config import model_name
 from est01.evaluation.metrics import (
     Prediction,
     baseline_prediction,
@@ -214,7 +214,7 @@ def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> i
 
 
 def _record(out: Path, env: dict[str, str]) -> int:
-    model = env.get("EST01_MODEL", DEFAULT_MODEL)
+    model = model_name(env)
     if not env.get("OPENAI_API_KEY"):
         print("Para grabar hace falta OPENAI_API_KEY (llamadas reales al modelo).", file=sys.stderr)
         return 2
@@ -263,7 +263,7 @@ def _run_assess(args: argparse.Namespace, injected: Extractor | None) -> int:
 
 def _run_evaluate(args: argparse.Namespace, injected: Extractor | None) -> int:
     extractor, source = _pick_extractor(args, injected)
-    model = os.environ.get("EST01_MODEL", DEFAULT_MODEL)
+    model = model_name(os.environ)
     return _evaluate(args.salida, extractor, model, source)
 
 

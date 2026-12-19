@@ -1,10 +1,18 @@
 """Project-wide constants."""
 
+from collections.abc import Mapping
+
 # Reference date of the data package: 2026-12-16 (criterios_EST-01.md).
 REFERENCE_YEAR = 2026
 REFERENCE_MONTH = 12
 
 DEFAULT_MODEL = "gpt-6-luna"
+
+
+def model_name(env: Mapping[str, str]) -> str:
+    """Model chosen with EST01_MODEL; an empty or blank value means the default."""
+    return env.get("EST01_MODEL", "").strip() or DEFAULT_MODEL
+
 
 # Concurrent extractor calls during evaluation (I/O bound: each call waits on the network).
 DEFAULT_WORKERS = 8

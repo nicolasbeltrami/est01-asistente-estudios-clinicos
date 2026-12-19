@@ -82,3 +82,15 @@ def test_build_extractor_uses_default_or_configured_model():
     assert build_extractor({"OPENAI_API_KEY": "sk-test"}).model == DEFAULT_MODEL
     configured = build_extractor({"OPENAI_API_KEY": "sk-test", "EST01_MODEL": "gpt-5.4-nano"})
     assert configured.model == "gpt-5.4-nano"
+
+
+@pytest.mark.parametrize("empty", ["", "   "])
+def test_an_empty_model_variable_falls_back_to_the_default(empty):
+    from est01.config import model_name
+
+    assert model_name({"EST01_MODEL": empty}) == DEFAULT_MODEL
+    assert model_name({}) == DEFAULT_MODEL
+    assert model_name({"EST01_MODEL": " gpt-5.4-nano "}) == "gpt-5.4-nano"
+    assert build_extractor({"OPENAI_API_KEY": "sk-test", "EST01_MODEL": empty}).model == (
+        DEFAULT_MODEL
+    )

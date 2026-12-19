@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 
-from est01.config import DEFAULT_MODEL
+from est01.config import model_name
 from est01.extraction.base import Extractor, UnavailableExtractor
 from est01.extraction.openai_extractor import build_extractor
 from est01.extraction.recorded import ReplayExtractor
@@ -18,7 +18,7 @@ def select_extractor(
 
     auto: live model when there is an API key; otherwise the recorded responses, if any.
     """
-    model = env.get("EST01_MODEL", DEFAULT_MODEL)
+    model = model_name(env)
     has_key = bool(env.get("OPENAI_API_KEY"))
     if source == "openai" or (source == "auto" and has_key):
         description = f"modelo en vivo ({model})" if has_key else "modelo en vivo (sin clave)"

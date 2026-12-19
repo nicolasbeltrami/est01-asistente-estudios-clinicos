@@ -133,3 +133,11 @@ def test_each_recording_line_is_valid_json_with_a_model():
         entry = json.loads(line)
         assert entry["model"] == DEFAULT_MODEL
         assert set(entry) == {"key", "model", "facts", "usage"}
+
+
+def test_select_extractor_ignores_an_empty_model_variable(tmp_path):
+    recordings = tmp_path / "r.jsonl"
+    recordings.write_text("", encoding="utf-8")
+    extractor, source = select_extractor("recorded", {"EST01_MODEL": ""}, recordings)
+    assert extractor.model == DEFAULT_MODEL
+    assert DEFAULT_MODEL in source

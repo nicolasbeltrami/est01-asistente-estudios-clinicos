@@ -7,7 +7,7 @@ from typing import Any
 from openai import OpenAI, OpenAIError
 from pydantic import ValidationError
 
-from est01.config import DEFAULT_MODEL
+from est01.config import model_name
 from est01.core.facts import Facts
 from est01.extraction.base import (
     Extraction,
@@ -72,4 +72,4 @@ def build_extractor(env: Mapping[str, str] = os.environ) -> Extractor:
     api_key = env.get("OPENAI_API_KEY")
     if not api_key:
         return UnavailableExtractor("OPENAI_API_KEY no configurada")
-    return OpenAIExtractor(OpenAI(api_key=api_key), env.get("EST01_MODEL", DEFAULT_MODEL))
+    return OpenAIExtractor(OpenAI(api_key=api_key), model_name(env))
