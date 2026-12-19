@@ -19,6 +19,7 @@ uv run est01 analizar-nota NOTA-028            # una nota, con su evidencia
 uv run est01 evaluar-asistente                 # evaluación completa → results/ (segundos)
 uv run est01 registrar-respuesta NOTA-010 visto  # registra qué hizo el médico con el aviso
 uv run pytest                                  # pruebas (las que usan la API real se omiten)
+uv run ruff check . && uv run mypy             # estilo y tipos (mypy en modo estricto)
 ```
 
 Sin un `.env` con clave, estos comandos usan solas las respuestas grabadas. Si tienes una clave configurada y quieres usar las grabadas igual, agrega `--grabadas`.
@@ -48,7 +49,7 @@ Qué fuente se usa:
 
 Las mismas opciones valen para `evaluar-asistente`. La salida siempre termina con la línea «Fuente de extracción».
 
-- `evaluar-asistente` escribe en `results/`. Con clave usa el modelo en vivo, por lo que los números pueden variar un poco respecto de los guardados; para regenerar exactamente los guardados usa `est01 evaluar-asistente --grabadas`.
+- `evaluar-asistente` termina con error (código 1) si se pierde algún candidato, falla una verificación automática o alguna nota no pudo procesarse; siempre imprime cuántas notas fallaron en la extracción. Escribe en `results/`. Con clave usa el modelo en vivo, por lo que los números pueden variar un poco respecto de los guardados; para regenerar exactamente los guardados usa `est01 evaluar-asistente --grabadas`.
 - Si `OPENAI_API_KEY` ya está definida en tu terminal, esa variable tiene prioridad sobre el `.env`; si es distinta, el programa avisa.
 - Las notas de prueba propias se evalúan con `analizar-nota PRUEBA-01 --conjunto prueba` y las difíciles con `--conjunto dificil`.
 - `uv run est01 grabar-respuestas` vuelve a grabar las respuestas del modelo (sobrescribe `recordings/`).
@@ -58,10 +59,10 @@ Las mismas opciones valen para `evaluar-asistente`. La salida siempre termina co
 
 1. **Privacidad**: se elimina la frase «Datos de contacto…» y se enmascaran correos, RUT y teléfonos restantes.
 2. **Oraciones**: la nota se separa en oraciones numeradas.
-3. **Extracción**: el modelo (OpenAI, salida estructurada) devuelve **hechos** —edad, HbA1c, uso de insulina, etc.— y el número de la oración que los respalda. No decide nada.
-4. **Criterios**: el código aplica las reglas del estudio con la fecha de referencia fija 16-12-2026. La cita es la oración original de la nota, así que es literal por construcción.
-5. **Codificación**: si el diagnóstico es diabetes tipo 2 se informa su código CIE-10, **E11**, el único que define el paquete; otros tipos quedan «no codificado».
-6. **Decisión**: `no_candidato` si alguna inclusión no se cumple o alguna exclusión se cumple; si no, `revisar` si falta información; si no, `candidato`.
+3. **Extracción**: el modelo (OpenAI, salida estructurada) devuelve **hechos** —edad, HbA1c, uso de insulina, etc.— y el número de la oración que los respalda. No decide nada. Si el modelo falla, no responde en 60 segundos o una respuesta grabada no calza con el esquema, la nota queda en «revisar» con el motivo.
+4. **Criterios**: el código aplica las reglas del estudio con la fecha de referencia fija 16-12-2026. La cita es la oración original de la nota, así que es literal por construcción. Antes de aplicar cada regla se comprueba que el dato sea posible (por ejemplo, una HbA1c de 64 % o un mes 13 no lo son): si no, el criterio queda en «sin información». Sin una oración de respaldo válida, tampoco hay conclusión.
+5. **Codificación**: si el diagnóstico es diabetes tipo 2 y tiene su oración de respaldo, se informa su código CIE-10, **E11**, el único que define el paquete; otros tipos quedan «no codificado».
+6. **Decisión**: `no_candidato` si alguna inclusión no se cumple o alguna exclusión se cumple; `candidato` solo si todas las inclusiones se cumplen y toda exclusión está descartada; en cualquier otro caso, `revisar`.
 7. **Aviso**: para `candidato` y `revisar` se genera, con una plantilla, un aviso de máximo 60 palabras que usa solo el código `PAC-###`.
 
 Ejemplo real (`est01 analizar-nota NOTA-028`):
@@ -91,6 +92,7 @@ Fuente de extracción: respuestas grabadas de gpt-6-luna (no es una llamada en v
 - En las **inclusiones** (edad, diagnóstico, HbA1c), `cumple` es lo favorable: el paciente cumple el requisito.
 - En las **exclusiones** (embarazo, función renal, insulina, otro estudio), `cumple` significa que **la exclusión se da**, y eso deja al paciente fuera. En el ejemplo, `insulina cumple` quiere decir que usa insulina, y `embarazo no_cumple`, que no está embarazada.
 - `sin_info` es distinto de `no_cumple`: el dato no está en la nota, y el caso pasa a `revisar`.
+- En la terminal, el color sigue el efecto sobre el paciente: verde es favorable, rojo es lo que lo deja fuera (`insulina cumple` sale en rojo), amarillo es `sin_info`. La palabra del estado no cambia.
 
 Un candidato recibe un aviso como este (`NOTA-010`):
 
@@ -103,8 +105,8 @@ El sistema se organiza en capas con **puertos y adaptadores**. La idea central: 
 ```mermaid
 flowchart TD
     CLI["cli.py<br/>comandos: analizar-nota · evaluar-asistente · registrar-respuesta · grabar-respuestas"]
-    APP["app/pipeline.py<br/>une los pasos para una nota"]
-    EVAL["evaluation/<br/>métricas · regla simple · reportes"]
+    APP["app/<br/>pipeline: une los pasos para una nota<br/>recording: graba las respuestas del modelo"]
+    EVAL["evaluation/<br/>métricas · regla simple · evaluación completa y reportes"]
     INFRA["infra/<br/>lee CSV · registro de respuestas"]
     CORE["core/<br/>reglas puras: criterios · decisión · aviso · privacidad"]
     PORT["extraction/base.py<br/>contrato Extractor"]
@@ -115,6 +117,7 @@ flowchart TD
     CLI --> INFRA
     EVAL --> APP
     EVAL --> INFRA
+    EVAL --> PORT
     APP --> CORE
     APP --> PORT
     ADAPTER -. implementa .-> PORT
@@ -145,7 +148,9 @@ flowchart LR
     D --> A["Aviso al médico<br/>(plantilla, ≤ 60 palabras)"]
 ```
 
-**Reglas de dependencia verificadas por tests** (`tests/test_architecture.py`): `core` no importa a ninguna otra capa; `extraction` e `infra` solo dependen de `core`; solo `openai_extractor.py` importa `openai`. Si alguien rompe una regla, el test falla.
+**Reglas de dependencia verificadas por tests** (`tests/test_architecture.py`, que también entiende los imports relativos): `core` no importa a ninguna otra capa; `extraction` e `infra` solo dependen de `core`; `app` usa `core` y `extraction`; `evaluation` usa todas las anteriores; nadie importa `cli.py`; `config.py` no depende de ninguna capa; y solo `openai_extractor.py` importa `openai`. Si alguien rompe una regla, el test falla.
+
+**Calidad.** Más de 300 pruebas (`uv run pytest`), `ruff` y `mypy` en modo estricto sobre `src/`.
 
 **Por qué sin un framework de orquestación.** El flujo es una única llamada estructurada por nota. Para eso bastan el SDK de OpenAI y [pydantic](https://docs.pydantic.dev) (que define la forma de los hechos y obliga al modelo a respetarla). Un framework como LangChain aporta valor con cadenas de varios pasos, agentes o varios proveedores; aquí agregaría una dependencia y una capa sin ventaja, y el contrato `Extractor` ya cubre el cambio de proveedor. Es un criterio de diseño y no se midió contra una alternativa con framework.
 
@@ -206,10 +211,11 @@ Nota sobre la comparación: la regla simple nunca responde «no aplica» para em
 ## Privacidad
 
 - En el paquete, los datos personales (nombre, teléfono, correo) vienen siempre en una frase final «Datos de contacto…». Se elimina completa antes de cualquier procesamiento.
-- Segunda capa: se enmascaran correos, RUT y teléfonos en cualquier parte del texto. Se prueba con RUT con puntos, guion y dígito K.
+- La frase de contacto se elimina entera aunque el nombre tenga iniciales o títulos («Ana M. Pérez», «Dra.», «Av.»), el rótulo venga en minúsculas o falte la coma.
+- Segunda capa: se enmascaran correos, RUT y teléfonos en cualquier parte del texto, incluidos móviles con guion y fijos con +56. Se prueba con RUT con puntos, guion y dígito K.
 - Al modelo solo se envía el texto ya redactado y numerado. Una prueba automática captura lo enviado en las 10 notas con datos personales y comprueba que ninguno aparece.
 - Una oración que contiene datos enmascarados nunca se cita: el criterio queda en «sin información».
-- Las salidas identifican a la persona únicamente con `PAC-###`.
+- Las salidas identifican a la persona únicamente con `PAC-###`, y el registro de respuestas del médico rechaza cualquier otro identificador.
 
 ## Costo
 
@@ -226,7 +232,7 @@ Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por mill
 - **El criterio de embarazo depende del sexo registrado y de la edad informada en la nota.**
 - **Una evaluación con un modelo en vivo no es estrictamente reproducible.** Por eso el repositorio incluye las respuestas grabadas: con ellas los resultados son exactos. En vivo, sobre las 72 notas oficiales y de prueba dos corridas dieron lo mismo, pero DIFICIL-05 falló en 1 de 20 repeticiones, y otro modelo o una versión posterior podrían cambiar los resultados.
 - **Sin servicios pagados, solo con respuestas grabadas.** El modo sin clave reproduce las respuestas ya obtenidas; no ejecuta un modelo gratuito sobre notas nuevas. Un modelo local no está implementado, aunque la interfaz `Extractor` permitiría agregarlo.
-- **Los datos personales se eliminan por su ubicación y formato.** Se quita la frase «Datos de contacto» y se enmascaran correos, RUT y teléfonos. Un nombre escrito en otra parte de la nota no se detectaría. Los formatos que cubren las pruebas son los de D31; una variante que no esté ahí podría pasar.
+- **Los datos personales se eliminan por su ubicación y formato.** Se quita la frase «Datos de contacto» y se enmascaran correos, RUT y teléfonos. Un nombre escrito en otra parte de la nota no se detectaría. Los formatos que cubren las pruebas son los de D31 (la lista de abreviaturas es corta: `Dr.`, `Dra.`, `Sr.`, `Sra.`, `Av.`); una variante que no esté ahí podría pasar.
 - **CIE-10 solo para la diabetes tipo 2 (E11).** Es el único código que define el paquete; la diabetes tipo 1 y otros diagnósticos se informan como «no codificado».
 
 ## Decisiones y trazabilidad
