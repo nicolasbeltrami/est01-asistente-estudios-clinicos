@@ -172,3 +172,15 @@ def test_saving_does_not_leave_temporary_files_and_replaces_the_old_file(tmp_pat
     capture.save(path)
     assert "viejo" not in path.read_text(encoding="utf-8")
     assert [p.name for p in tmp_path.iterdir()] == ["r.jsonl"]
+
+
+def test_capturing_extractor_is_consistent_under_concurrent_use(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    capture = CapturingExtractor(RecordingExtractor(make_facts()), DEFAULT_MODEL)
+    texts = [[f"Oración {i}."] for i in range(200)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(capture.extract, texts))
+        assert capture.count == 200
+    capture.save(tmp_path / "r.jsonl")
+    assert len((tmp_path / "r.jsonl").read_text(encoding="utf-8").splitlines()) == 200

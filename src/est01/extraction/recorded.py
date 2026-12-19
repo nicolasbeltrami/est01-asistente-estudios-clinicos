@@ -83,11 +83,14 @@ class CapturingExtractor:
 
     @property
     def count(self) -> int:
-        return len(self._entries)
+        with self._lock:
+            return len(self._entries)
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        lines = [json.dumps(self._entries[k], ensure_ascii=False) for k in sorted(self._entries)]
+        with self._lock:
+            entries = dict(self._entries)
+        lines = [json.dumps(entries[k], ensure_ascii=False) for k in sorted(entries)]
         # Write next to the target and swap, so a crash never leaves a half-written file.
         temporary = path.with_name(f"{path.name}.tmp")
         temporary.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")

@@ -9,7 +9,10 @@ CONTACT_SENTENCE = re.compile(
     rf"\s*(?i:Datos de contacto:).*?(?:{NOT_AFTER_ABBREVIATION}\.(?=\s+[A-ZÁÉÍÓÚÑ¿¡])|$)",
     re.DOTALL,
 )
-CONTACT_NAME = re.compile(r"(?i:Datos de contacto:)\s*(.+?)(?=,|\s+(?:teléfono|correo)\b|\.?$)")
+SENTENCE_END = rf"{NOT_AFTER_ABBREVIATION}\.(?:\s+[A-ZÁÉÍÓÚÑ¿¡]|\s*$)"
+CONTACT_NAME = re.compile(
+    rf"(?i:Datos de contacto:)\s*(.+?)(?=,|\s+(?:teléfono|correo)\b|{SENTENCE_END}|$)"
+)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 RUT = re.compile(r"(?<![\d.])\d{1,2}\.?\d{3}\.?\d{3}-[\dkK](?!\w)")
 PHONE = re.compile(

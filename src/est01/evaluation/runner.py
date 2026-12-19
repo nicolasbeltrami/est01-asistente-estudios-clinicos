@@ -15,7 +15,7 @@ from est01.evaluation.metrics import (
     run_checks,
 )
 from est01.extraction.base import Extractor
-from est01.infra.data import LABELED_SETS, load_all_notes, load_labels, load_notes
+from est01.infra.data import LABELED_SETS, load_all_notes, load_labels
 
 
 @dataclass(frozen=True)
@@ -37,10 +37,10 @@ def run_evaluation(
     assessments = assess_all(all_notes, extractor)
 
     metric_sections, error_sections = [], []
-    for title, notes_path, labels_path in LABELED_SETS:
-        notes, labels = load_notes(notes_path), load_labels(labels_path)
+    for title, _, labels_path in LABELED_SETS:
+        labels = load_labels(labels_path)
         assistant = {i: Prediction(assessments[i].outcome, assessments[i].statuses) for i in labels}
-        baseline = {i: baseline_prediction(notes[i]) for i in labels}
+        baseline = {i: baseline_prediction(all_notes[i]) for i in labels}
         metric_sections.append(
             (title, compute_metrics(assistant, labels), compute_metrics(baseline, labels))
         )

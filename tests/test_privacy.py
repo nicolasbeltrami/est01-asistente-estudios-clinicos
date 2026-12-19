@@ -81,3 +81,13 @@ def test_find_pii_reports_the_contact_name_without_a_comma():
 def test_lab_values_are_not_mistaken_for_phones():
     text = "HbA1c 8,4 %, VFG 72 mL/min, 2 2345 mg, presión 120/80."
     assert redact(text) == text
+
+
+def test_contact_name_capture_stops_at_the_end_of_its_sentence():
+    text = "Paciente estable. Datos de contacto: Ana Pérez. Control en un mes, sin cambios."
+    assert find_pii(text) == ["Ana Pérez"]
+
+
+def test_contact_name_capture_keeps_initials_and_titles():
+    found = find_pii("Datos de contacto: Dra. Ana M. Pérez, teléfono +56 9 5550 1234.")
+    assert "Dra. Ana M. Pérez" in found
