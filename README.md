@@ -225,7 +225,7 @@ Modelo `gpt-6-luna`, tarifa estándar de OpenAI al 17-12-2026: US$ 0,10 por mill
 - **El criterio de embarazo depende del sexo registrado y de la edad informada en la nota.**
 - **Una evaluación con un modelo en vivo no es estrictamente reproducible.** Por eso el repositorio incluye las respuestas grabadas: con ellas los resultados son exactos. En vivo, sobre las 72 notas oficiales y de prueba dos corridas dieron lo mismo, pero DIFICIL-05 falló en 1 de 20 repeticiones, y otro modelo o una versión posterior podrían cambiar los resultados.
 - **Sin servicios pagados, solo con respuestas grabadas.** El modo sin clave reproduce las respuestas ya obtenidas; no ejecuta un modelo gratuito sobre notas nuevas. Un modelo local no está implementado, aunque la interfaz `Extractor` permitiría agregarlo.
-- **Los datos personales se eliminan por su ubicación y formato.** Se quita la frase «Datos de contacto» y se enmascaran correos, RUT y teléfonos. Un nombre escrito en otra parte de la nota no se detectaría.
+- **Los datos personales se eliminan por su ubicación y formato.** Se quita la frase «Datos de contacto» y se enmascaran correos, RUT y teléfonos. Un nombre escrito en otra parte de la nota no se detectaría. Los formatos que cubren las pruebas son los de D31; una variante que no esté ahí podría pasar.
 - **CIE-10 solo para la diabetes tipo 2 (E11).** Es el único código que define el paquete; la diabetes tipo 1 y otros diagnósticos se informan como «no codificado».
 
 ## Decisiones y trazabilidad

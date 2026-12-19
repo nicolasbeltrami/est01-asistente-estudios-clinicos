@@ -2,11 +2,20 @@
 
 import re
 
-CONTACT_SENTENCE = re.compile(r"\s*Datos de contacto:.*?(?:\.(?=\s+[A-ZÁÉÍÓÚÑ])|$)", re.DOTALL)
-CONTACT_NAME = re.compile(r"Datos de contacto:\s*([^,]+),")
+# The sentence ends at a period followed by a capital, except after an initial ("Ana M.") or
+# a common title/street abbreviation ("Dra.", "Av."), which are part of the contact data.
+NOT_AFTER_ABBREVIATION = r"(?<!\b[A-ZÁÉÍÓÚÑ])(?<!\bDr)(?<!\bDra)(?<!\bSr)(?<!\bSra)(?<!\bAv)"
+CONTACT_SENTENCE = re.compile(
+    rf"\s*(?i:Datos de contacto:).*?(?:{NOT_AFTER_ABBREVIATION}\.(?=\s+[A-ZÁÉÍÓÚÑ¿¡])|$)",
+    re.DOTALL,
+)
+CONTACT_NAME = re.compile(r"(?i:Datos de contacto:)\s*(.+?)(?=,|\s+(?:teléfono|correo)\b|\.?$)")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 RUT = re.compile(r"(?<![\d.])\d{1,2}\.?\d{3}\.?\d{3}-[\dkK](?!\w)")
-PHONE = re.compile(r"(?<!\d)(?:\+?56\s?)?9\s?\d{4}\s?\d{4}(?!\d)")
+PHONE = re.compile(
+    r"(?<!\d)(?:(?:\+?56[\s-]?)?9[\s-]?\d{4}[\s-]?\d{4}"  # mobile
+    r"|\+56[\s-]?[2-8]\d?[\s-]?\d{4}[\s-]?\d{4})(?!\d)"  # landline, always with +56
+)
 
 MARKERS = ("[CORREO]", "[RUT]", "[TELEFONO]")
 

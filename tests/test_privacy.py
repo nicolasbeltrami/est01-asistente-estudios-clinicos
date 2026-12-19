@@ -48,3 +48,36 @@ def test_redact_removes_contact_sentence_in_the_middle():
 def test_find_pii_returns_name_and_contact_values():
     text = "Control. Datos de contacto: Nicolás Tapia Campos, teléfono +56 9 5550 3040."
     assert find_pii(text) == ["Nicolás Tapia Campos", "+56 9 5550 3040"]
+
+
+@pytest.mark.parametrize(
+    "contact",
+    [
+        "Datos de contacto: Ana M. Pérez, teléfono +56 9 5550 1234.",
+        "Datos de contacto: Pedro Soto, Av. Providencia 123, teléfono +56 9 5550 1234.",
+        "Datos de contacto: Dra. Ana Pérez, correo ana@correo-ficticio.cl.",
+        "datos de contacto: Ana Pérez, teléfono +56 9 5550 1234.",
+        "DATOS DE CONTACTO: Ana Pérez teléfono +56 9 5550 1234.",
+    ],
+)
+def test_the_whole_contact_sentence_is_dropped_in_variants(contact):
+    redacted = redact(f"Paciente estable. {contact} Control en un mes.")
+    assert redacted == "Paciente estable. Control en un mes."
+
+
+@pytest.mark.parametrize(
+    "phone",
+    ["+56 9 5550-1234", "+56 9 5550 1234", "9 5550 1234", "+56 2 2345 6789", "+56-2-2345-6789"],
+)
+def test_phone_formats_are_masked(phone):
+    assert redact(f"Llamar al {phone} por resultados.") == "Llamar al [TELEFONO] por resultados."
+
+
+def test_find_pii_reports_the_contact_name_without_a_comma():
+    found = find_pii("Datos de contacto: Ana Pérez teléfono +56 9 5550 1234.")
+    assert "Ana Pérez" in found
+
+
+def test_lab_values_are_not_mistaken_for_phones():
+    text = "HbA1c 8,4 %, VFG 72 mL/min, 2 2345 mg, presión 120/80."
+    assert redact(text) == text
