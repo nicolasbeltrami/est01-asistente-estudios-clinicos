@@ -13,18 +13,23 @@ ALLOWED = {
     "extraction": {"core"},
     "infra": {"core"},
     "app": {"core", "extraction"},
-    "evaluation": {"core", "app", "extraction", "infra"},
+    "evaluation": {"core", "app", "extraction", "infra"},  # runner reads the datasets
 }
 EXTERNAL_FORBIDDEN_IN_CORE = {"openai", "httpx", "requests"}
 
 
-def _imports(path: Path) -> set[str]:
+def _imports(path: Path, src: Path = SRC) -> set[str]:
+    """Absolute names imported by a file; relative imports and `from est01 import x` included."""
+    package = ["est01", *path.relative_to(src).parent.parts]
     names = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
             names |= {alias.name for alias in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            names.add(node.module)
+        elif isinstance(node, ast.ImportFrom):
+            base = package[: len(package) - (node.level - 1)] if node.level else []
+            module = ".".join([*base, *([node.module] if node.module else [])])
+            names.add(module)
+            names |= {f"{module}.{alias.name}" for alias in node.names}
     return names
 
 
@@ -54,3 +59,28 @@ def test_only_the_openai_adapter_imports_openai():
     for path in SRC.rglob("*.py"):
         uses_openai = any(name.split(".")[0] == "openai" for name in _imports(path))
         assert uses_openai == (path.name == "openai_extractor.py"), path.name
+
+
+def test_no_layer_depends_on_the_command_line():
+    for package in ALLOWED:
+        for path in _package_files(package):
+            assert "est01.cli" not in _imports(path), path.name
+
+
+def test_config_is_a_leaf_with_no_project_layer_behind_it():
+    layers = {f"est01.{name}" for name in ALLOWED} | {"est01.cli"}
+    imported = {".".join(name.split(".")[:2]) for name in _imports(SRC / "config.py")}
+    assert not imported & layers
+
+
+def test_the_checker_sees_relative_and_package_level_imports(tmp_path):
+    (tmp_path / "core").mkdir()
+    module = tmp_path / "core" / "bad.py"
+    module.write_text(
+        "from ..infra import data\nfrom .. import extraction\nfrom est01 import app\n"
+        "from . import sentences\n",
+        encoding="utf-8",
+    )
+    found = _imports(module, src=tmp_path)
+    assert {"est01.infra", "est01.infra.data", "est01.extraction", "est01.app"} <= found
+    assert "est01.core.sentences" in found
