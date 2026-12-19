@@ -147,3 +147,49 @@ def test_sentence_with_redacted_data_is_never_quoted():
     result = evaluate(make_facts(), MALE, sentences)[C.EDAD]
     assert result.status is S.SIN_INFO
     assert result.quote is None
+
+
+@pytest.mark.parametrize("hba1c", [64.0, 1.0, 26.0, -7.0])
+def test_implausible_hba1c_is_unknown_not_excluded(hba1c):
+    facts = make_facts(hba1c=MeasureFact(value=hba1c, sentence=3))
+    assert status_of(C.HBA1C, facts) is S.SIN_INFO
+
+
+@pytest.mark.parametrize("age", [-5, 131, 580])
+def test_implausible_age_is_unknown(age):
+    facts = make_facts(age=AgeFact(value=age, sentence=1))
+    assert status_of(C.EDAD, facts) is S.SIN_INFO
+
+
+@pytest.mark.parametrize("egfr", [-10.0, 301.0])
+def test_implausible_egfr_is_unknown(egfr):
+    facts = make_facts(egfr=MeasureFact(value=egfr, sentence=4))
+    assert status_of(C.RENAL, facts) is S.SIN_INFO
+
+
+@pytest.mark.parametrize(
+    ("year", "month"), [(2019, 0), (2019, 13), (2027, 1), (2030, None), (1850, 5)]
+)
+def test_invalid_diagnosis_date_is_unknown(year, month):
+    diabetes = DiabetesFact(kind="type_2", diagnosis_year=year, diagnosis_month=month, sentence=2)
+    assert status_of(C.DIAGNOSTICO, make_facts(diabetes=diabetes)) is S.SIN_INFO
+
+
+@pytest.mark.parametrize(("year", "month"), [(2026, 13), (2026, 0), (2027, 1), (1850, 5)])
+def test_invalid_study_end_date_is_unknown(year, month):
+    study = StudyFact(status="ended", end_year=year, end_month=month, sentence=6)
+    assert status_of(C.OTRO_ESTUDIO, make_facts(other_study=study)) is S.SIN_INFO
+
+
+def test_plausible_edge_values_still_evaluate():
+    assert status_of(C.HBA1C, make_facts(hba1c=MeasureFact(value=8.4, sentence=3))) is S.CUMPLE
+    assert status_of(C.EDAD, make_facts(age=AgeFact(value=130, sentence=1))) is S.NO_CUMPLE
+    reference = DiabetesFact(kind="type_2", diagnosis_year=2026, diagnosis_month=12, sentence=2)
+    assert status_of(C.DIAGNOSTICO, make_facts(diabetes=reference)) is S.NO_CUMPLE
+
+
+def test_implausible_age_does_not_switch_pregnancy_off():
+    facts = make_facts(
+        age=AgeFact(value=580, sentence=1), pregnancy=PregnancyFact(value=None, sentence=None)
+    )
+    assert status_of(C.EMBARAZO, facts, sex=FEMALE) is S.SIN_INFO
