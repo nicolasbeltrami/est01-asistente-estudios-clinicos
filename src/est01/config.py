@@ -14,6 +14,9 @@ def model_name(env: Mapping[str, str]) -> str:
     return env.get("EST01_MODEL", "").strip() or DEFAULT_MODEL
 
 
+# Seconds before a model call is given up (the SDK default is 10 minutes). The note then goes to review.
+REQUEST_TIMEOUT_SECONDS = 60.0
+
 # Concurrent extractor calls during evaluation (I/O bound: each call waits on the network).
 DEFAULT_WORKERS = 8
 

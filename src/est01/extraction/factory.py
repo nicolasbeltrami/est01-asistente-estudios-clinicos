@@ -18,16 +18,21 @@ def select_extractor(
 
     auto: live model when there is an API key; otherwise the recorded responses, if any.
     """
+    if source not in SOURCES:
+        raise ValueError(f"fuente desconocida: {source!r} (opciones: {', '.join(SOURCES)})")
     model = model_name(env)
     has_key = bool(env.get("OPENAI_API_KEY"))
     if source == "openai" or (source == "auto" and has_key):
         description = f"modelo en vivo ({model})" if has_key else "modelo en vivo (sin clave)"
         return build_extractor(env), description
     if recordings.exists():
-        return (
-            ReplayExtractor(recordings, model),
-            f"respuestas grabadas de {model} (no es una llamada en vivo)",
-        )
+        try:
+            replay = ReplayExtractor(recordings, model)
+        except (OSError, ValueError, KeyError):
+            return UnavailableExtractor(
+                "el archivo de respuestas grabadas no se puede leer"
+            ), "ninguna"
+        return replay, f"respuestas grabadas de {model} (no es una llamada en vivo)"
     reason = "no existe el archivo de respuestas grabadas"
     if source == "auto":
         reason = "OPENAI_API_KEY no configurada y no hay respuestas grabadas"

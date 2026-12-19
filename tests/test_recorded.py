@@ -141,3 +141,35 @@ def test_select_extractor_ignores_an_empty_model_variable(tmp_path):
     extractor, source = select_extractor("recorded", {"EST01_MODEL": ""}, recordings)
     assert extractor.model == DEFAULT_MODEL
     assert DEFAULT_MODEL in source
+
+
+def test_select_extractor_rejects_an_unknown_source(tmp_path):
+    with pytest.raises(ValueError, match="fuente"):
+        select_extractor("grabadas", {}, tmp_path / "r.jsonl")
+
+
+def test_a_corrupt_recordings_file_is_reported_as_unavailable(tmp_path):
+    recordings = tmp_path / "r.jsonl"
+    recordings.write_text("{esto no es json\n", encoding="utf-8")
+    extractor, _ = select_extractor("recorded", {}, recordings)
+    assert isinstance(extractor, UnavailableExtractor)
+
+
+def test_a_recording_that_no_longer_fits_the_schema_is_an_extraction_error(tmp_path):
+    path = tmp_path / "r.jsonl"
+    key = payload_key(DEFAULT_MODEL, SENTENCES)
+    path.write_text(
+        json.dumps({"key": key, "facts": {"age": "roto"}, "usage": None}) + "\n", encoding="utf-8"
+    )
+    with pytest.raises(ExtractionError):
+        ReplayExtractor(path, DEFAULT_MODEL).extract(SENTENCES)
+
+
+def test_saving_does_not_leave_temporary_files_and_replaces_the_old_file(tmp_path):
+    path = tmp_path / "r.jsonl"
+    path.write_text("viejo\n", encoding="utf-8")
+    capture = CapturingExtractor(RecordingExtractor(make_facts()), DEFAULT_MODEL)
+    capture.extract(SENTENCES)
+    capture.save(path)
+    assert "viejo" not in path.read_text(encoding="utf-8")
+    assert [p.name for p in tmp_path.iterdir()] == ["r.jsonl"]

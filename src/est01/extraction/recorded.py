@@ -10,6 +10,8 @@ import json
 import threading
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from est01.core.facts import Facts
 from est01.extraction.base import Extraction, ExtractionError, Extractor, Usage, format_sentences
 
@@ -35,8 +37,11 @@ class ReplayExtractor:
         entry = self._entries.get(payload_key(self.model, sentences))
         if entry is None:
             raise ExtractionError("no hay respuesta grabada para esta nota")
-        usage = Usage(**entry["usage"]) if entry["usage"] else None
-        return Extraction(facts=Facts.model_validate(entry["facts"]), usage=usage)
+        try:
+            usage = Usage(**entry["usage"]) if entry["usage"] else None
+            return Extraction(facts=Facts.model_validate(entry["facts"]), usage=usage)
+        except (KeyError, TypeError, ValidationError) as exc:
+            raise ExtractionError("la respuesta grabada no coincide con el esquema actual") from exc
 
 
 class CapturingExtractor:
@@ -73,4 +78,7 @@ class CapturingExtractor:
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         lines = [json.dumps(self._entries[k], ensure_ascii=False) for k in sorted(self._entries)]
-        path.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+        # Write next to the target and swap, so a crash never leaves a half-written file.
+        temporary = path.with_name(f"{path.name}.tmp")
+        temporary.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+        temporary.replace(path)

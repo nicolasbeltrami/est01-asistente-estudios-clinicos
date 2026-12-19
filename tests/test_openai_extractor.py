@@ -94,3 +94,11 @@ def test_an_empty_model_variable_falls_back_to_the_default(empty):
     assert build_extractor({"OPENAI_API_KEY": "sk-test", "EST01_MODEL": empty}).model == (
         DEFAULT_MODEL
     )
+
+
+def test_the_client_has_an_explicit_timeout():
+    from est01.config import REQUEST_TIMEOUT_SECONDS
+
+    extractor = build_extractor({"OPENAI_API_KEY": "sk-test"})
+    assert extractor._client.timeout == REQUEST_TIMEOUT_SECONDS
+    assert REQUEST_TIMEOUT_SECONDS < 600
