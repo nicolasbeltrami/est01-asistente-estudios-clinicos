@@ -28,18 +28,29 @@ LABELED_SETS = (
 )
 
 
+def _by_note_id(rows: Iterable[dict[str, str]], build, path: Path) -> dict:
+    """Map each CSV row by `nota_id`; a repeated id would silently overwrite a note."""
+    items: dict = {}
+    for row in rows:
+        note_id = row["nota_id"]
+        if note_id in items:
+            raise ValueError(f"nota_id repetido en {path.name}: {note_id}")
+        items[note_id] = build(row)
+    return items
+
+
 def load_notes(path: Path = OFFICIAL_NOTES) -> dict[str, Note]:
+    def build(row: dict[str, str]) -> Note:
+        return Note(
+            note_id=row["nota_id"],
+            patient_id=row["paciente_id"],
+            sex_code=int(row["sexo_biologico_codigo"]),
+            doctor_id=row["medico_id"],
+            text=row["texto"],
+        )
+
     with path.open(encoding="utf-8-sig", newline="") as file:
-        return {
-            row["nota_id"]: Note(
-                note_id=row["nota_id"],
-                patient_id=row["paciente_id"],
-                sex_code=int(row["sexo_biologico_codigo"]),
-                doctor_id=row["medico_id"],
-                text=row["texto"],
-            )
-            for row in csv.DictReader(file)
-        }
+        return _by_note_id(csv.DictReader(file), build, path)
 
 
 def load_all_notes(paths: Iterable[Path] | None = None) -> dict[str, Note]:
@@ -54,12 +65,12 @@ def load_all_notes(paths: Iterable[Path] | None = None) -> dict[str, Note]:
 
 
 def load_labels(path: Path = OFFICIAL_LABELS) -> dict[str, Label]:
+    def build(row: dict[str, str]) -> Label:
+        return Label(
+            note_id=row["nota_id"],
+            outcome=Outcome(row["resultado"]),
+            criteria={criterion: Status(row[criterion.value]) for criterion in Criterion},
+        )
+
     with path.open(encoding="utf-8-sig", newline="") as file:
-        return {
-            row["nota_id"]: Label(
-                note_id=row["nota_id"],
-                outcome=Outcome(row["resultado"]),
-                criteria={criterion: Status(row[criterion.value]) for criterion in Criterion},
-            )
-            for row in csv.DictReader(file)
-        }
+        return _by_note_id(csv.DictReader(file), build, path)

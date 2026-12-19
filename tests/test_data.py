@@ -43,3 +43,23 @@ def test_load_all_notes_rejects_a_repeated_note_id(tmp_path):
 
     with pytest.raises(ValueError, match="NOTA-001"):
         load_all_notes((OFFICIAL_NOTES, OFFICIAL_NOTES))
+
+
+def test_load_notes_rejects_a_repeated_note_id_inside_a_file(tmp_path):
+    from est01.infra.data import OFFICIAL_NOTES, load_notes
+
+    lines = OFFICIAL_NOTES.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    repeated = tmp_path / "notas.csv"
+    repeated.write_text("".join([*lines, lines[1]]), encoding="utf-8")
+    with pytest.raises(ValueError, match="NOTA-001"):
+        load_notes(repeated)
+
+
+def test_load_labels_rejects_a_repeated_note_id_inside_a_file(tmp_path):
+    from est01.infra.data import OFFICIAL_LABELS, load_labels
+
+    lines = OFFICIAL_LABELS.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    repeated = tmp_path / "etiquetas.csv"
+    repeated.write_text("".join([*lines, lines[1]]), encoding="utf-8")
+    with pytest.raises(ValueError, match="NOTA-003"):
+        load_labels(repeated)
