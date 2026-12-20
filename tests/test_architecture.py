@@ -84,3 +84,7 @@ def test_the_checker_sees_relative_and_package_level_imports(tmp_path):
     found = _imports(module, src=tmp_path)
     assert {"est01.infra", "est01.infra.data", "est01.extraction", "est01.app"} <= found
     assert "est01.core.sentences" in found
+
+
+def test_the_menu_does_not_depend_on_the_command_line_that_opens_it():
+    assert "est01.cli" not in _imports(SRC / "menu.py")

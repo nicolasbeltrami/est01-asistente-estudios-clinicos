@@ -245,3 +245,17 @@ def test_metrics_table_marks_lost_candidates_in_red():
 
     assert lost_candidates_style(0) == "green"
     assert lost_candidates_style(2) == "red"
+
+
+def test_unreadable_env_file_is_a_warning_not_a_traceback(monkeypatch, capsys):
+    from est01.cli import run
+
+    def unreadable():
+        raise PermissionError(13, "Permission denied", ".env")
+
+    monkeypatch.setattr("est01.cli.load_environment", unreadable)
+    monkeypatch.setattr("sys.argv", ["est01", "analizar-nota", "NOTA-999", "--grabadas"])
+    with pytest.raises(SystemExit) as exit_:
+        run()
+    assert exit_.value.code == 2
+    assert "Aviso: no se pudo leer .env" in capsys.readouterr().err

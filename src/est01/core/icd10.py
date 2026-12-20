@@ -19,4 +19,5 @@ def diagnosis_code(facts: Facts, sentences: list[str]) -> str | None:
 
 def describe(code: str) -> str:
     """The code with its name, for people who do not know it by heart."""
-    return f"{code} ({DESCRIPTIONS[code]})"
+    name = DESCRIPTIONS.get(code)
+    return f"{code} ({name})" if name else code

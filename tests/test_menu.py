@@ -43,19 +43,19 @@ def test_exit_option_closes_without_running_anything():
 
 def test_analyze_asks_for_the_number_and_runs_it():
     _, calls, _ = drive("1", "28", "auto", "5")
-    assert calls == [["analizar-nota", "NOTA-028"]]
+    assert calls == [["analizar-nota", "--", "NOTA-028"]]
 
 
 def test_analyze_recorded_source_adds_the_flag():
     _, calls, _ = drive("1", "NOTA-028", "grabadas", "5")
-    assert calls == [["analizar-nota", "NOTA-028", "--grabadas"]]
+    assert calls == [["analizar-nota", "--grabadas", "--", "NOTA-028"]]
 
 
 def test_analyze_test_and_hard_notes_pick_their_set():
     _, calls, _ = drive("1", "PRUEBA-01", "auto", "1", "dificil-08", "openai", "5")
     assert calls == [
-        ["analizar-nota", "PRUEBA-01", "--conjunto", "prueba"],
-        ["analizar-nota", "DIFICIL-08", "--conjunto", "dificil", "--openai"],
+        ["analizar-nota", "--conjunto", "prueba", "--", "PRUEBA-01"],
+        ["analizar-nota", "--conjunto", "dificil", "--openai", "--", "DIFICIL-08"],
     ]
 
 
@@ -71,7 +71,7 @@ def test_evaluate_runs_only_when_confirmed():
 
 def test_register_response_asks_note_and_action():
     _, calls, _ = drive("3", "10", "visto", "5")
-    assert calls == [["registrar-respuesta", "NOTA-010", "visto"]]
+    assert calls == [["registrar-respuesta", "--", "NOTA-010", "visto"]]
 
 
 def test_record_needs_confirmation_and_warns():
@@ -133,3 +133,60 @@ def test_menu_runs_real_commands_through_main(capsys):
     script = Script("1", "3", "auto", "5")
     run_menu(lambda argv: main(argv, extractor), Console(record=True), script.ask, script.confirm)
     assert "NOTA-003 · PAC-303" in capsys.readouterr().out
+
+
+def feed(monkeypatch, *typed):
+    answers = iter(typed)
+    monkeypatch.setattr("builtins.input", lambda *_: next(answers))
+
+
+def test_real_prompt_asks_again_on_empty_menu_choice(monkeypatch):
+    from est01.menu import _ask
+
+    feed(monkeypatch, "", "9", "2")
+    assert _ask("Elige una opción", ["1", "2", "3"]) == "2"
+
+
+def test_real_prompt_empty_answer_to_free_text_is_empty(monkeypatch):
+    from est01.menu import _ask
+
+    feed(monkeypatch, "")
+    assert _ask("Número de nota") == ""
+
+
+def test_real_prompt_keeps_the_default_when_enter_is_pressed(monkeypatch):
+    from est01.menu import _ask
+
+    feed(monkeypatch, "")
+    assert _ask("Fuente", ["auto", "grabadas"], "auto") == "auto"
+
+
+def test_real_confirmation_accepts_spanish_answers(monkeypatch):
+    from est01.menu import _confirm
+
+    feed(monkeypatch, "s")
+    assert _confirm("¿Seguir?") is True
+    feed(monkeypatch, "n")
+    assert _confirm("¿Seguir?") is False
+    feed(monkeypatch, "")
+    assert _confirm("¿Seguir?") is False
+
+
+def test_a_note_number_that_looks_like_a_flag_does_not_leave_the_menu(capsys):
+    script = Script("1", "--help", "auto", "5")
+    code = run_menu(
+        lambda argv: main(argv, RecordingExtractor(make_facts())),
+        Console(record=True),
+        script.ask,
+        script.confirm,
+    )
+    assert code == 0
+    assert "No existe la nota --HELP" in capsys.readouterr().err
+
+
+def test_invalid_choice_message_is_in_spanish(monkeypatch, capsys):
+    from est01.menu import _ask
+
+    feed(monkeypatch, "9", "2")
+    assert _ask("Elige", ["1", "2"]) == "2"
+    assert "Elige una de las opciones disponibles" in capsys.readouterr().out

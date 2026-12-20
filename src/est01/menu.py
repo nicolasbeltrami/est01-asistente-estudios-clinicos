@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from rich.console import Console
-from rich.prompt import Confirm, Prompt
+from rich.prompt import Prompt
 from rich.text import Text
 
 from est01.infra.response_log import ACTIONS
@@ -34,17 +34,22 @@ class AskYesNo(Protocol):
     def __call__(self, prompt: str, default: bool = False) -> bool: ...
 
 
+class _SpanishPrompt(Prompt):
+    illegal_choice_message = "[prompt.invalid.choice]Elige una de las opciones disponibles"
+
+
 def _ask(prompt: str, choices: list[str] | None = None, default: str | None = None) -> str:
-    answer = (
-        Prompt.ask(prompt, choices=choices, default=default)
-        if default is not None
-        else Prompt.ask(prompt, choices=choices, default="", show_default=False)
-    )
-    return answer.strip()
+    if default is not None:
+        return _SpanishPrompt.ask(prompt, choices=choices, default=default).strip()
+    if choices is not None:  # no default: Enter asks again instead of returning ""
+        return _SpanishPrompt.ask(prompt, choices=choices).strip()
+    return _SpanishPrompt.ask(
+        prompt, default="", show_default=False
+    ).strip()  # free text, may be empty
 
 
 def _confirm(prompt: str, default: bool = False) -> bool:
-    return Confirm.ask(prompt, default=default)
+    return _SpanishPrompt.ask(prompt, choices=["s", "n"], default="s" if default else "n") == "s"
 
 
 def normalize_note_id(text: str) -> str:
@@ -67,7 +72,7 @@ def _analyze(ask: Ask) -> list[str] | None:
     if not typed:
         return None
     note_id = normalize_note_id(typed)
-    return ["analizar-nota", note_id, *_note_args(note_id), *_source_flags(ask)]
+    return ["analizar-nota", *_note_args(note_id), *_source_flags(ask), "--", note_id]
 
 
 def _evaluate(ask: Ask, confirm: AskYesNo) -> list[str] | None:
@@ -81,6 +86,7 @@ def _register(ask: Ask) -> list[str] | None:
         return None
     return [
         "registrar-respuesta",
+        "--",
         normalize_note_id(typed),
         ask("Respuesta del médico", list(ACTIONS)),
     ]

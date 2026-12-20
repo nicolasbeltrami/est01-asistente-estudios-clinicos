@@ -36,3 +36,7 @@ def test_type_2_is_not_coded_when_its_sentence_was_redacted():
 
 def test_code_has_its_description():
     assert describe("E11") == "E11 (diabetes mellitus tipo 2)"
+
+
+def test_describe_an_unknown_code_returns_it_unchanged():
+    assert describe("Z99") == "Z99"

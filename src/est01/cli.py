@@ -348,7 +348,10 @@ def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> i
 
 def run() -> None:
     """Console-script entry point: loads .env, then runs the command."""
-    warning = load_environment()
+    try:
+        warning = load_environment()
+    except OSError as error:
+        warning = f"Aviso: no se pudo leer .env ({_describe(error)}); se usa solo el entorno."
     if warning:
         print(warning, file=sys.stderr)
     sys.exit(main())
