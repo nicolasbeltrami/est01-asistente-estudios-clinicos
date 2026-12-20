@@ -247,9 +247,21 @@ def _run_log(args: argparse.Namespace, injected: Extractor | None) -> int:
     return _log(args.id_nota, args.accion, args.archivo)
 
 
+def _describe(error: Exception) -> str:
+    if isinstance(error, KeyError):
+        return f"falta el campo {error} en un archivo de datos"
+    if isinstance(error, OSError) and error.filename:
+        return f"{error.strerror or type(error).__name__}: {error.filename}"
+    return str(error) or type(error).__name__
+
+
 def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> int:
     args = _parser().parse_args(argv)
-    exit_code: int = args.handler(args, extractor)
+    try:
+        exit_code: int = args.handler(args, extractor)
+    except (OSError, ValueError, KeyError) as error:  # unreadable or malformed files, bad paths
+        print(f"Error: {_describe(error)}", file=sys.stderr)
+        return 2
     return exit_code
 
 

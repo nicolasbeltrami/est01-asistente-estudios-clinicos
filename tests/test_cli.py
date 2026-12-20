@@ -187,3 +187,37 @@ def test_plain_lines_are_not_wrapped_on_a_narrow_terminal(capsys, monkeypatch):
     output = capsys.readouterr().out
     assert "no es una llamada en vivo)" in output
     assert "Diagnóstico (CIE-10): E11" in output
+
+
+def test_unwritable_output_is_a_message_not_a_traceback(tmp_path, capsys):
+    assert main(["registrar-respuesta", "NOTA-010", "visto", "--archivo", str(tmp_path)]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("Error:")
+    assert "Traceback" not in err
+
+
+def test_missing_data_file_is_a_message(monkeypatch, capsys):
+    def missing(*_args, **_kwargs):
+        raise FileNotFoundError(2, "No such file or directory", "notas_clinicas.csv")
+
+    monkeypatch.setattr("est01.cli.load_notes", missing)
+    assert main(["analizar-nota", "NOTA-001"], extractor=UnavailableExtractor("x")) == 2
+    assert "notas_clinicas.csv" in capsys.readouterr().err
+
+
+def test_repeated_note_id_is_a_message(monkeypatch, capsys):
+    def repeated(*_args, **_kwargs):
+        raise ValueError("nota_id repetido en notas_clinicas.csv: NOTA-001")
+
+    monkeypatch.setattr("est01.cli.load_notes", repeated)
+    assert main(["analizar-nota", "NOTA-001"], extractor=UnavailableExtractor("x")) == 2
+    assert "Error: nota_id repetido" in capsys.readouterr().err
+
+
+def test_missing_csv_column_is_a_message(monkeypatch, capsys):
+    def malformed(*_args, **_kwargs):
+        raise KeyError("texto")
+
+    monkeypatch.setattr("est01.cli.load_notes", malformed)
+    assert main(["analizar-nota", "NOTA-001"], extractor=UnavailableExtractor("x")) == 2
+    assert "texto" in capsys.readouterr().err

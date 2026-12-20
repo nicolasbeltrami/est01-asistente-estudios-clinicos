@@ -49,6 +49,7 @@ Qué fuente se usa:
 
 Las mismas opciones valen para `evaluar-asistente`. La salida siempre termina con la línea «Fuente de extracción».
 
+- Un archivo de datos ilegible o mal formado, o una ruta de salida sin permisos, termina con «Error: …» en una línea y código 2, sin traceback.
 - `evaluar-asistente` termina con error (código 1) si se pierde algún candidato, falla una verificación automática o alguna nota no pudo procesarse; siempre imprime cuántas notas fallaron en la extracción. Escribe en `results/`. Con clave usa el modelo en vivo, por lo que los números pueden variar un poco respecto de los guardados; para regenerar exactamente los guardados usa `est01 evaluar-asistente --grabadas`.
 - Si `OPENAI_API_KEY` ya está definida en tu terminal, esa variable tiene prioridad sobre el `.env`; si es distinta, el programa avisa.
 - Las notas de prueba propias se evalúan con `analizar-nota PRUEBA-01 --conjunto prueba` y las difíciles con `--conjunto dificil`.
