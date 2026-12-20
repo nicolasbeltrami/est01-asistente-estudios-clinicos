@@ -13,7 +13,7 @@ Cada regla de negocio (R) y criterio de aceptación (CA) del enunciado, con dón
 | R5 | Ante la duda, revisar; un candidato etiquetado nunca queda como no candidato | `sin_info` → `revisar` (`core/decision.py`); fallo del extractor → `revisar` (`app/pipeline.py`); valores o fechas imposibles → `sin_info` (`core/criteria.py`, D29) | 0 candidatos perdidos en las 30 notas oficiales (`results/metrics.md`; `evaluar-asistente` falla si ese número no es 0). Límite: la validación solo detecta lo imposible (ver README) |
 | R6 | Datos personales ocultos antes de procesar; ni en la salida ni en lo enviado al modelo | `core/privacy.py`, aplicado en `app/pipeline.py` | `tests/test_privacy.py` (10 notas con datos personales, RUT con formatos), `tests/test_pipeline.py` y `tests/test_openai_extractor.py` (lo que recibe el extractor), `tests/test_recorded.py` (las grabaciones no los contienen) |
 | R7 | Aviso ≤ 60 palabras con PAC-###; qué criterios se cumplen y cuáles faltan; registro de visto / aceptó / descartó | `core/notice.py`, `infra/response_log.py`, comando `log` | `tests/test_notice.py`, `tests/test_response_log.py`, `tests/test_cli.py` |
-| R8 | Métrica justificada sobre las 30 notas etiquetadas, comparada con una regla simple; costo por nota | `evaluation/metrics.py`, `evaluation/baseline.py` | `results/metrics.md`, sección «Resultados» del README; `tests/test_evaluation.py`, `tests/test_baseline.py` |
+| R8 | Métrica justificada sobre las 30 notas etiquetadas, comparada con una regla simple; costo por nota | `evaluation/metrics.py`, `evaluation/baseline.py` | `results/metrics.md` (las tablas también se muestran en la terminal al evaluar), sección «Resultados» del README; `tests/test_evaluation.py`, `tests/test_baseline.py` |
 
 ## Criterios de aceptación
 
@@ -31,7 +31,7 @@ Cada regla de negocio (R) y criterio de aceptación (CA) del enunciado, con dón
 
 | Punto | Estado |
 |---|---|
-| Codificar el diagnóstico con CIE-10 (E11) | Hecho: `core/icd10.py`, visible en `est01 analizar-nota` (`tests/test_icd10.py`). Solo la diabetes tipo 2, que es el único código del paquete, y solo si la oración del diagnóstico es válida (D30) |
+| Codificar el diagnóstico con CIE-10 (E11) | Hecho: `core/icd10.py`, visible en `est01 analizar-nota` como «E11 (diabetes mellitus tipo 2)» (`tests/test_icd10.py`). Solo la diabetes tipo 2, que es el único código del paquete, y solo si la oración del diagnóstico es válida (D30) |
 | Análisis de errores por criterio | Hecho: acierto por criterio y desacuerdos en `results/` |
 | Notas ambiguas, abreviadas o con negaciones | Hecho: 12 notas de prueba y 13 notas difíciles |
 | Funciona sin servicios pagados | **Parcial**: el modo sin clave reproduce las respuestas grabadas; no hay modelo gratuito que procese notas nuevas |

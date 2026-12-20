@@ -8,6 +8,7 @@ Asistente que evalúa notas clínicas **ficticias** contra el estudio EST-01 y a
 - Tests: `uv run pytest` (las pruebas `live`, que llaman a la API, se omiten; se ejecutan con `uv run pytest -m live`)
 - Lint: `uv run ruff check . && uv run ruff format --check .`
 - Tipos: `uv run mypy` (modo estricto sobre `src/`; configurado en `pyproject.toml`)
+- Menú interactivo: `uv run est01` (sin argumentos, en una terminal); los comandos con argumentos funcionan igual
 - Evaluar una nota: `uv run est01 analizar-nota NOTA-028` (modelo en vivo si hay `OPENAI_API_KEY` en `.env` o en el entorno; si no, respuestas grabadas). Forzar con `--openai` o `--grabadas`
 - Evaluación completa: `uv run est01 evaluar-asistente`
 - Volver a grabar las respuestas del modelo: `uv run est01 grabar-respuestas` (requiere clave)
