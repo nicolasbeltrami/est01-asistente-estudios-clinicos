@@ -22,3 +22,16 @@ def test_record_responses_saves_nothing_when_any_note_fails(tmp_path):
     result = record_responses(notes, UnavailableExtractor("sin clave"), "m1", out)
     assert len(result.failed) == 3
     assert not out.exists()
+
+
+def test_record_responses_reports_progress(tmp_path):
+    notes = load_notes(OFFICIAL_NOTES)
+    seen = []
+    record_responses(
+        notes,
+        RecordingExtractor(make_facts()),
+        "m",
+        tmp_path / "r.jsonl",
+        on_progress=lambda *a: seen.append(a),
+    )
+    assert len(seen) == len(notes)

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from est01.app.pipeline import assess_all
+from est01.app.pipeline import ProgressCallback, assess_all
 from est01.evaluation.metrics import (
     Prediction,
     baseline_prediction,
@@ -31,10 +31,14 @@ class EvaluationSummary:
 
 
 def run_evaluation(
-    out_dir: Path, extractor: Extractor, model: str, source: str
+    out_dir: Path,
+    extractor: Extractor,
+    model: str,
+    source: str,
+    on_progress: ProgressCallback | None = None,
 ) -> EvaluationSummary:
     all_notes = load_all_notes()
-    assessments = assess_all(all_notes, extractor)
+    assessments = assess_all(all_notes, extractor, on_progress=on_progress)
 
     metric_sections, error_sections = [], []
     for title, _, labels_path in LABELED_SETS:

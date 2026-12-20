@@ -3,14 +3,24 @@
 import argparse
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from rich import box
 from rich.console import Console
+from rich.progress import (
+    BarColumn,
+    MofNCompleteColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeElapsedColumn,
+)
 from rich.table import Table
 from rich.text import Text
 
-from est01.app.pipeline import Assessment, assess
+from est01.app.pipeline import Assessment, ProgressCallback, assess
 from est01.app.recording import record_responses
 from est01.config import model_name
 from est01.core.domain import INCLUSIONS, Criterion, Status
@@ -173,8 +183,31 @@ def _assess(note_id: str, note_set: str, extractor: Extractor, source: str) -> i
     return 0
 
 
+@contextmanager
+def progress_bar(label: str) -> Iterator[ProgressCallback]:
+    """Spinner with a done/total counter while notes are processed (hidden without a terminal)."""
+    columns = (
+        SpinnerColumn(),
+        TextColumn("{task.description}"),
+        BarColumn(),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
+    )
+    console = Console()
+    with Progress(
+        *columns, console=console, transient=True, disable=not console.is_terminal
+    ) as progress:
+        task = progress.add_task(label, total=None)
+
+        def on_progress(done: int, total: int) -> None:
+            progress.update(task, completed=done, total=total)
+
+        yield on_progress
+
+
 def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> int:
-    summary = run_evaluation(out_dir, extractor, model, source)
+    with progress_bar("Evaluando notas") as on_progress:
+        summary = run_evaluation(out_dir, extractor, model, source, on_progress)
     print(f"Fuente de extracción: {source}")
     print(f"Candidatos perdidos (oficial): {summary.lost_candidates}")
     print(f"Verificaciones: {'OK' if summary.checks_passed else 'FALLAN'}")
@@ -198,7 +231,8 @@ def _record(out: Path, env: dict[str, str]) -> int:
         print("Para grabar hace falta OPENAI_API_KEY (llamadas reales al modelo).", file=sys.stderr)
         return 2
     live, _ = select_extractor("openai", env, RECORDINGS)
-    result = record_responses(load_all_notes(), live, model, out)
+    with progress_bar("Grabando respuestas del modelo") as on_progress:
+        result = record_responses(load_all_notes(), live, model, out, on_progress)
     if result.failed:
         print(f"No se grabó nada: {failure_message(result.failed)}.", file=sys.stderr)
         return 1

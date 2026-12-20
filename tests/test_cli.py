@@ -1,7 +1,7 @@
 import pytest
 from factories import RecordingExtractor, make_facts
 
-from est01.cli import failure_message, main, status_style
+from est01.cli import failure_message, main, progress_bar, status_style
 from est01.core.domain import Criterion, Status
 from est01.extraction.base import UnavailableExtractor
 from est01.infra.response_log import read_responses
@@ -221,3 +221,10 @@ def test_missing_csv_column_is_a_message(monkeypatch, capsys):
     monkeypatch.setattr("est01.cli.load_notes", malformed)
     assert main(["analizar-nota", "NOTA-001"], extractor=UnavailableExtractor("x")) == 2
     assert "texto" in capsys.readouterr().err
+
+
+def test_progress_bar_counts_and_stays_quiet_without_a_terminal(capsys):
+    with progress_bar("Evaluando notas") as on_progress:
+        on_progress(1, 3)
+        on_progress(3, 3)
+    assert capsys.readouterr().out == ""

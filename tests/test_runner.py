@@ -15,3 +15,16 @@ def test_run_evaluation_counts_extraction_failures(tmp_path):
     summary = run_evaluation(tmp_path, UnavailableExtractor("x"), "m1", "prueba")
     assert summary.extraction_failures == 85
     assert not summary.complete
+
+
+def test_run_evaluation_reports_progress(tmp_path):
+    seen = []
+    summary = run_evaluation(
+        tmp_path,
+        RecordingExtractor(make_facts()),
+        "gpt-6-luna",
+        "x",
+        on_progress=lambda *a: seen.append(a),
+    )
+    assert len(seen) == summary.total_notes
+    assert max(seen) == (summary.total_notes, summary.total_notes)

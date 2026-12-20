@@ -1,6 +1,7 @@
 """End-to-end assessment of one note."""
 
-from collections.abc import Mapping
+import threading
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -56,14 +57,33 @@ def assess(note: Note, extractor: Extractor) -> Assessment:
     )
 
 
+ProgressCallback = Callable[[int, int], None]  # (notes done, total notes)
+
+
 def assess_all(
-    notes: Mapping[str, Note], extractor: Extractor, workers: int = DEFAULT_WORKERS
+    notes: Mapping[str, Note],
+    extractor: Extractor,
+    workers: int = DEFAULT_WORKERS,
+    on_progress: ProgressCallback | None = None,
 ) -> dict[str, Assessment]:
     """Assess every note, overlapping the extractor calls (they wait on the network).
 
     Results keep the order of `notes`. Each note is independent, so running them
-    concurrently does not change any individual result.
+    concurrently does not change any individual result. `on_progress` is called from
+    the worker threads each time a note finishes.
     """
+    done = 0
+    lock = threading.Lock()
+
+    def assess_and_report(note: Note) -> Assessment:
+        nonlocal done
+        assessment = assess(note, extractor)
+        if on_progress:
+            with lock:
+                done += 1
+                on_progress(done, len(notes))
+        return assessment
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        assessments = pool.map(lambda note: assess(note, extractor), notes.values())
+        assessments = pool.map(assess_and_report, notes.values())
         return dict(zip(notes, assessments, strict=True))

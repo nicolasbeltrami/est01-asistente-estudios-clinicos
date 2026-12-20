@@ -51,3 +51,12 @@ def test_one_worker_never_overlaps_calls():
     extractor = SlowExtractor(delay=0.001)
     assess_all(dict(list(load_notes().items())[:5]), extractor, workers=1)
     assert extractor.max_active == 1
+
+
+def test_assess_all_reports_progress_once_per_note():
+    notes = load_notes()
+    seen = []
+    assess_all(notes, SlowExtractor(delay=0.001), workers=8, on_progress=lambda *a: seen.append(a))
+    assert len(seen) == len(notes)
+    assert sorted(done for done, _ in seen) == list(range(1, len(notes) + 1))
+    assert {total for _, total in seen} == {len(notes)}
