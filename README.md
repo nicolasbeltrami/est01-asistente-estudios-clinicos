@@ -47,6 +47,8 @@ Qué fuente se usa:
 | `est01 analizar-nota NOTA-028 --openai` | Fuerza el modelo en vivo (sin clave, la nota queda en «revisar» con el motivo) |
 | `est01 analizar-nota NOTA-028 --grabadas` | Fuerza las respuestas grabadas, aunque haya clave |
 
+**Menú interactivo.** `uv run est01` sin argumentos abre un menú: cada opción explica en una línea qué hace, pide los datos que necesita (por ejemplo el número de nota, `28` o `NOTA-028`) y pide confirmar antes de evaluar o regrabar. Ejecuta los mismos comandos de abajo. Fuera de una terminal interactiva, `est01` sin argumentos sigue pidiendo un comando.
+
 Las mismas opciones valen para `evaluar-asistente`. La salida siempre termina con la línea «Fuente de extracción».
 
 - Un archivo de datos ilegible o mal formado, o una ruta de salida sin permisos, termina con «Error: …» en una línea y código 2, sin traceback.
@@ -135,7 +137,7 @@ Las flechas indican «depende de». El núcleo (`core/`) no depende de nada del 
 | `app/` | `pipeline`, `recording` | Evaluar una nota, o todas en paralelo; grabar las respuestas del modelo |
 | `infra/` | `data`, `response_log` | Leer los CSV y guardar la respuesta del médico |
 | `evaluation/` | `metrics`, `baseline`, `runner` | Métricas, regla simple de comparación, reportes y la evaluación completa |
-| `cli.py`, `config.py` | | Comandos y salida por consola; constantes (fecha de referencia, modelo, precios) |
+| `cli.py`, `menu.py`, `config.py` | | Comandos, menú interactivo y salida por consola; constantes (fecha de referencia, modelo, precios) |
 
 **Flujo de una nota:**
 

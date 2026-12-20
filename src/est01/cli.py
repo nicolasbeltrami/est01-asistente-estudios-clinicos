@@ -29,6 +29,7 @@ from est01.infra.data import (
 )
 from est01.infra.env import load_environment
 from est01.infra.response_log import ACTIONS, append_response
+from est01.menu import run_menu
 
 SOURCE_HELP = (
     "Sin indicar --openai ni --grabadas: modelo en vivo si hay OPENAI_API_KEY "
@@ -247,6 +248,10 @@ def _run_log(args: argparse.Namespace, injected: Extractor | None) -> int:
     return _log(args.id_nota, args.accion, args.archivo)
 
 
+def _is_interactive() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
 def _describe(error: Exception) -> str:
     if isinstance(error, KeyError):
         return f"falta el campo {error} en un archivo de datos"
@@ -256,6 +261,10 @@ def _describe(error: Exception) -> str:
 
 
 def main(argv: list[str] | None = None, extractor: Extractor | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv and _is_interactive():
+        return run_menu(lambda typed: main(typed, extractor))
     args = _parser().parse_args(argv)
     try:
         exit_code: int = args.handler(args, extractor)
