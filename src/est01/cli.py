@@ -24,7 +24,8 @@ from est01.app.pipeline import Assessment, ProgressCallback, assess
 from est01.app.recording import record_responses
 from est01.config import model_name
 from est01.core.domain import INCLUSIONS, Criterion, Status
-from est01.evaluation.runner import run_evaluation
+from est01.evaluation.metrics import Metrics, format_cost, format_percent
+from est01.evaluation.runner import EvaluationSummary, run_evaluation
 from est01.extraction.base import Extractor
 from est01.extraction.factory import select_extractor
 from est01.infra.data import (
@@ -205,9 +206,44 @@ def progress_bar(label: str) -> Iterator[ProgressCallback]:
         yield on_progress
 
 
+def lost_candidates_style(lost: int) -> str:
+    return "green" if lost == 0 else "red"
+
+
+def _metrics_table(title: str, assistant: Metrics, baseline: Metrics) -> Table:
+    table = Table(title=f"{title} ({assistant.notes})", box=box.HEAVY_HEAD, title_justify="left")
+    table.add_column("Métrica", no_wrap=True)
+    table.add_column("Asistente", justify="right")
+    table.add_column("Regla simple", justify="right")
+    lost = Text(
+        str(assistant.lost_candidates), style=lost_candidates_style(assistant.lost_candidates)
+    )
+    table.add_row("Candidatos perdidos (debe ser 0)", lost, Text(str(baseline.lost_candidates)))
+    rows = (
+        ("Recall de candidatos", "candidate_recall"),
+        ("Acierto por criterio (promedio)", "overall_criterion_accuracy"),
+        ("Tasa de «revisar»", "review_rate"),
+    )
+    for label, field in rows:
+        table.add_row(
+            label,
+            format_percent(getattr(assistant, field)),
+            format_percent(getattr(baseline, field)),
+        )
+    return table
+
+
+def _print_metrics(summary: EvaluationSummary, console: Console) -> None:
+    for title, assistant, baseline in summary.sections:
+        console.print(_metrics_table(title, assistant, baseline))
+    cost = f"Costo promedio por nota: {format_cost(summary.cost_per_note)}"
+    console.print(Text(cost), soft_wrap=True)
+
+
 def _evaluate(out_dir: Path, extractor: Extractor, model: str, source: str) -> int:
     with progress_bar("Evaluando notas") as on_progress:
         summary = run_evaluation(out_dir, extractor, model, source, on_progress)
+    _print_metrics(summary, Console(highlight=False))
     print(f"Fuente de extracción: {source}")
     print(f"Candidatos perdidos (oficial): {summary.lost_candidates}")
     print(f"Verificaciones: {'OK' if summary.checks_passed else 'FALLAN'}")

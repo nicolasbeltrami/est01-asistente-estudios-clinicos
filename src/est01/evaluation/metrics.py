@@ -140,8 +140,12 @@ def cost_per_note_usd(assessments: Iterable[Assessment], model: str) -> float | 
     return total / 1_000_000 / len(usages)
 
 
-def _pct(value: float) -> str:
+def format_percent(value: float) -> str:
     return f"{value * 100:.1f} %".replace(".", ",")
+
+
+def format_cost(cost: float | None) -> str:
+    return "no disponible" if cost is None else f"US$ {cost:.6f}".replace(".", ",")
 
 
 def _confusion(metrics: Metrics) -> list[str]:
@@ -179,19 +183,19 @@ def render_metrics(
             "|---|---|---|",
             f"| Candidatos perdidos (debe ser 0) | {assistant.lost_candidates} "
             f"| {baseline.lost_candidates} |",
-            f"| Recall de candidatos | {_pct(assistant.candidate_recall)} "
-            f"| {_pct(baseline.candidate_recall)} |",
-            f"| Acierto por criterio (promedio) | {_pct(assistant.overall_criterion_accuracy)} "
-            f"| {_pct(baseline.overall_criterion_accuracy)} |",
-            f"| Tasa de «revisar» | {_pct(assistant.review_rate)} | {_pct(baseline.review_rate)} |",
+            f"| Recall de candidatos | {format_percent(assistant.candidate_recall)} "
+            f"| {format_percent(baseline.candidate_recall)} |",
+            f"| Acierto por criterio (promedio) | {format_percent(assistant.overall_criterion_accuracy)} "
+            f"| {format_percent(baseline.overall_criterion_accuracy)} |",
+            f"| Tasa de «revisar» | {format_percent(assistant.review_rate)} | {format_percent(baseline.review_rate)} |",
             "",
             "### Acierto por criterio",
             "",
             "| Criterio | Asistente | Regla simple |",
             "|---|---|---|",
             *(
-                f"| {c} | {_pct(assistant.criterion_accuracy[c])} "
-                f"| {_pct(baseline.criterion_accuracy[c])} |"
+                f"| {c} | {format_percent(assistant.criterion_accuracy[c])} "
+                f"| {format_percent(baseline.criterion_accuracy[c])} |"
                 for c in Criterion
             ),
             "",
@@ -204,7 +208,7 @@ def render_metrics(
             *_confusion(baseline),
             "",
         ]
-    cost_text = "no disponible" if cost is None else f"US$ {cost:.6f}".replace(".", ",")
+    cost_text = format_cost(cost)
     lines += [
         "## Verificaciones automáticas",
         "",

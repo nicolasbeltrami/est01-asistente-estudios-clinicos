@@ -28,3 +28,17 @@ def test_run_evaluation_reports_progress(tmp_path):
     )
     assert len(seen) == summary.total_notes
     assert max(seen) == (summary.total_notes, summary.total_notes)
+
+
+def test_run_evaluation_returns_the_numbers_it_reports(tmp_path):
+    summary = run_evaluation(tmp_path, RecordingExtractor(make_facts()), "gpt-6-luna", "x")
+    titles = [title for title, _, _ in summary.sections]
+    assert titles == [
+        "Notas etiquetadas oficiales",
+        "Notas de prueba propias",
+        "Notas difíciles propias",
+    ]
+    official, assistant, baseline = summary.sections[0]
+    assert assistant.notes == baseline.notes == 30
+    assert summary.lost_candidates == assistant.lost_candidates
+    assert summary.cost_per_note is None or summary.cost_per_note >= 0

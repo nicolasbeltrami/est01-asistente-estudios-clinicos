@@ -228,3 +228,20 @@ def test_progress_bar_counts_and_stays_quiet_without_a_terminal(capsys):
         on_progress(1, 3)
         on_progress(3, 3)
     assert capsys.readouterr().out == ""
+
+
+def test_evaluate_shows_the_metrics_in_the_terminal(tmp_path, capsys):
+    assert main(["evaluar-asistente", "--salida", str(tmp_path), "--grabadas"]) == 0
+    output = capsys.readouterr().out
+    assert "Notas etiquetadas oficiales (30)" in output
+    assert "Regla simple" in output
+    assert "Candidatos perdidos" in output
+    assert "100,0 %" in output
+    assert "Costo promedio por nota: US$ 0,000218" in output
+
+
+def test_metrics_table_marks_lost_candidates_in_red():
+    from est01.cli import lost_candidates_style
+
+    assert lost_candidates_style(0) == "green"
+    assert lost_candidates_style(2) == "red"

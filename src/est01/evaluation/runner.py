@@ -5,6 +5,7 @@ from pathlib import Path
 
 from est01.app.pipeline import ProgressCallback, assess_all
 from est01.evaluation.metrics import (
+    Metrics,
     Prediction,
     baseline_prediction,
     compute_metrics,
@@ -24,6 +25,8 @@ class EvaluationSummary:
     checks_passed: bool
     extraction_failures: int
     total_notes: int
+    sections: list[tuple[str, Metrics, Metrics]]  # title, assistant, simple rule
+    cost_per_note: float | None
 
     @property
     def complete(self) -> bool:
@@ -64,4 +67,6 @@ def run_evaluation(
         checks_passed=checks.passed,
         extraction_failures=len(checks.extraction_errors),
         total_notes=len(all_notes),
+        sections=metric_sections,
+        cost_per_note=cost,
     )
