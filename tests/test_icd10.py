@@ -1,7 +1,7 @@
 from factories import SENTENCES, make_facts
 
 from est01.core.facts import DiabetesFact, Facts
-from est01.core.icd10 import TYPE_2_DIABETES, diagnosis_code
+from est01.core.icd10 import TYPE_2_DIABETES, describe, diagnosis_code
 
 
 def test_type_2_diabetes_is_coded_e11():
@@ -32,3 +32,7 @@ def test_type_2_is_not_coded_when_its_sentence_was_redacted():
     sentences = [*SENTENCES]
     sentences[2] = "Antecedentes: diabetes tipo 2. [TELEFONO]"
     assert diagnosis_code(make_facts(), sentences) is None
+
+
+def test_code_has_its_description():
+    assert describe("E11") == "E11 (diabetes mellitus tipo 2)"

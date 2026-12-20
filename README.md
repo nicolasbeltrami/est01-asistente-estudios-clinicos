@@ -85,7 +85,7 @@ NOTA-028 · PAC-328 · resultado: no_candidato
 │              │           │ UI cada noche, losartán 50 mg diarios."                               │
 │ otro_estudio │ no_cumple │ "No participa en otros estudios clínicos."                            │
 └──────────────┴───────────┴───────────────────────────────────────────────────────────────────────┘
-Diagnóstico (CIE-10): E11
+Diagnóstico (CIE-10): E11 (diabetes mellitus tipo 2)
 Aviso al médico: —
 Fuente de extracción: respuestas grabadas de gpt-6-luna (no es una llamada en vivo)
 ```

@@ -76,7 +76,7 @@ def test_record_requires_an_api_key(capsys, monkeypatch, tmp_path):
 
 def test_assess_prints_the_icd10_code(capsys):
     assert main(["analizar-nota", "NOTA-003"], extractor=RecordingExtractor(make_facts())) == 0
-    assert "Diagnóstico (CIE-10): E11" in capsys.readouterr().out
+    assert "Diagnóstico (CIE-10): E11 (diabetes mellitus tipo 2)" in capsys.readouterr().out
 
 
 def test_assess_prints_not_coded_when_there_is_no_type_2_diagnosis(capsys):

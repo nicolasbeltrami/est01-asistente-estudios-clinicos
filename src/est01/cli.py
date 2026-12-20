@@ -24,6 +24,7 @@ from est01.app.pipeline import Assessment, ProgressCallback, assess
 from est01.app.recording import record_responses
 from est01.config import model_name
 from est01.core.domain import INCLUSIONS, Criterion, Status
+from est01.core.icd10 import describe
 from est01.evaluation.metrics import Metrics, format_cost, format_percent
 from est01.evaluation.runner import EvaluationSummary, run_evaluation
 from est01.extraction.base import Extractor
@@ -169,7 +170,8 @@ def _print_assessment(assessment: Assessment, console: Console) -> None:
     if assessment.error:
         line(f"Aviso técnico: {assessment.error}")
     console.print(_results_table(assessment))
-    line(f"Diagnóstico (CIE-10): {assessment.diagnosis_code or 'no codificado'}")
+    code = describe(assessment.diagnosis_code) if assessment.diagnosis_code else "no codificado"
+    line(f"Diagnóstico (CIE-10): {code}")
     line(f"Aviso al médico: {assessment.notice or '—'}")
 
 
